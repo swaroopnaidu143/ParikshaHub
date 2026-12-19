@@ -1,5 +1,7 @@
 # Official assessment traceability
 
+**Evidence boundary:** The rows below map the earlier clean-clone run, which recorded 18/18 scenarios and 10/10 invariants on the pre-inbox-trace image. The latest image added consumer inbox correlation metadata, and its Docker build succeeded, but the full suite did not complete after PostgreSQL entered recovery and API requests timed out. Therefore the `PASS` cells below are historical evidence, not recertification of the latest source. See [latest status](FINAL_REPORT.md) before treating a requirement as current-pass.
+
 The 18 scenarios and ten invariants from the final verification prompt are the authoritative criteria. Status follows executable evidence against the isolated local environment.
 
 ## Scenarios
@@ -42,4 +44,4 @@ The 18 scenarios and ten invariants from the final verification prompt are the a
 
 Fresh-clone Docker verification independently passed all 18 scenarios. See [the per-scenario clone evidence](../reports/assessment/clean-clone/acceptance.md). Timed crash-recovery retests for scenarios 4 and 11 are linked from [the final report](FINAL_REPORT.md).
 
-Randomized fast-check properties cover allocation capacity, accommodations, repeatability and applicant action sequences (I2/I3). I4 upload recovery uses a deterministic seeded 16-action retry/duplicate sequence in Scenario 7; it does not yet have a fast-check generated action-sequence property. The live invariant audit still passes I4 for the verified database state.
+Randomized fast-check properties cover allocation capacity, accommodations, repeatability and applicant action sequences (I2/I3). A DB-backed fast-check suite for I4 now exists at `tests/live/i4-ingestion.test.ts`; it generates interruptions, retries, duplicate batches/events, and repeated scoring calls. It was not executed against the latest image because the API became unavailable during recovery. The earlier I4 live audit and seeded Scenario 7 passed on the previous verification image.

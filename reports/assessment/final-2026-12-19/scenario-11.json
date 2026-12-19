@@ -1,0 +1,68 @@
+{
+  "number": 11,
+  "status": "PASS",
+  "outcome": {
+    "killedWorker": "9f9f065a-a66e-4b77-9871-ea581fe85291",
+    "restartedWorker": "320d0296-e18c-49b0-bb87-3e435e243b0a",
+    "checkpoint": 4,
+    "runId": "ba1d088e-3e7c-4e46-b227-ce61675fc67c",
+    "marks": 8,
+    "recoveryMs": 2915
+  },
+  "invariants": {
+    "application": {
+      "checks": {
+        "I1_examCharges": true
+      },
+      "confirmed": 1,
+      "ledger": 1
+    },
+    "allocation": {
+      "checks": {
+        "I2": true,
+        "I3": true,
+        "I8_admitCards": true
+      },
+      "active": 8,
+      "eligible": 11,
+      "waitlisted": 3
+    },
+    "examination": {
+      "checks": {
+        "I1_refunds": true,
+        "I4": true,
+        "I5": true
+      },
+      "scores": 24,
+      "refunds": 1,
+      "sheets": 12
+    },
+    "results": {
+      "checks": {
+        "I6": true,
+        "I7": true,
+        "I8_selection": true
+      },
+      "published": 2,
+      "activeSelections": 6
+    },
+    "notifications": {
+      "checks": {
+        "I9": true
+      },
+      "candidateNotifications": 20,
+      "delivered": 20,
+      "inProgress": 0,
+      "failed": 0
+    },
+    "privacy": {
+      "checks": {
+        "I10": true
+      },
+      "resources": 3
+    }
+  },
+  "durationMs": 5730,
+  "fixture": "7c864bbe",
+  "verifiedAt": "2026-12-19T17:30:14.621Z"
+}

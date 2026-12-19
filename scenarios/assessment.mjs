@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { request } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import { PNG } from 'pngjs';
 import { base, call, eventually, login, register } from '../scripts/client.mjs';
+import { generatedImage, interruptChunk } from '../simulators/scanning-hub.mjs';
 
 const order = [1,2,4,7,10,3,5,9,11,12,13,16,14,15,17,18,6,8];
 const requested = process.argv[2];
@@ -28,18 +27,15 @@ try {
 }
 const get = (route, user = board, status = 200) => call('/api/' + route, { token: user?.token, status });
 const send = (route, user, body, status = 200, method = 'POST', headers) =>
-  call('/api/' + route, { token: user?.token, body, status, method, headers });
+  call('/api/' + route, { token: user?.token, body, status, method, headers: { 'x-correlation-id': traceId, ...headers } });
 
 const suffix = (process.env.ASSESSMENT_RUN_ID ?? randomUUID().slice(0, 8)).replace(/[^a-z0-9]/g, '').slice(0, 20);
-const ctx = { people: [], roster: null, sheet: new Map(), revision: 0, publication: undefined, lastRun: undefined, archived: [] };
+const traceId = process.env.CORRELATION_ID ?? 'assessment-' + suffix;
+const ctx = { people: [], roster: null, sheet: new Map(), revision: 0, publication: undefined, lastRun: undefined, archived: [], traceJobs: [] };
 const observed = [];
 const id = user => user.user.id;
 const wait = (fn, predicate, name) => eventually(fn, predicate, name, 75_000);
-const photo = shade => {
-  const bytes = new PNG({ width: 2, height: 2 });
-  for (let i = 0; i < bytes.data.length; i += 4) { bytes.data.fill(shade, i, i + 3); bytes.data[i + 3] = 255; }
-  return { mime: 'image/png', data: PNG.sync.write(bytes).toString('base64') };
-};
+const photo = shade => generatedImage(shade);
 const fault = (kind, mode) => send('simulator/faults/' + kind, finance, { mode }, 200, 'PUT');
 const csv = values => values.sort().join(',');
 const papers = changed => {
@@ -62,7 +58,10 @@ async function apply(email, preferences, requirements = ['accessible'], waived =
 }
 async function allocate() {
   const { job } = await send('allocation/allocate', board, undefined, 202);
-  return wait(() => get('allocation/jobs/' + job), row => row.status === 'complete', 'allocation');
+  ctx.traceJobs.push({ kind: 'allocation', id: job });
+  const completed = await wait(() => get('allocation/jobs/' + job), row => row.status === 'complete', 'allocation');
+  assert.equal(completed.correlationId,traceId,'allocation job retains the request trace');
+  return completed;
 }
 async function cards() {
   return Promise.all(ctx.people.map(person => get('allocation/cards/me', person)));
@@ -114,8 +113,10 @@ async function ensureScans() {
 }
 async function score(input = {}) {
   const { id } = await send('examination/scoring-jobs', board, input, 202);
+  ctx.traceJobs.push({ kind: 'scoring', id });
   const job = await wait(() => get('examination/scoring-jobs/' + id), job => ['complete','stale'].includes(job.status), 'scoring worker');
   assert.equal(job.status, 'complete');
+  assert.equal(job.correlationId,traceId,'scoring worker retains the request trace');
   return job;
 }
 async function schedule(run, reason, clock = false) {
@@ -152,15 +153,7 @@ function compose(...args) {
 }
 
 async function interruptedChunk(batch, offset, bytes) {
-  const payload = JSON.stringify({ offset, bytes: bytes.toString('base64') });
-  await new Promise((resolve, reject) => {
-    const req = request(base + '/api/examination/scans/batches/' + batch + '/chunk', {
-      method:'PUT', headers:{ authorization: 'Bearer ' + scanner.token, 'content-type':'application/json', 'content-length': Buffer.byteLength(payload) },
-    });
-    req.on('error', error => error.code === 'ECONNRESET' ? resolve() : reject(error));
-    req.on('response', () => reject(new Error('Truncated HTTP request unexpectedly completed')));
-    req.write(payload.slice(0, Math.floor(payload.length / 2)), () => req.destroy());
-  });
+  await interruptChunk(base, scanner.token, batch, offset, bytes);
 }
 const scenarios = {
   async 1() {
@@ -203,6 +196,7 @@ const scenarios = {
     const roster = await cohort();
     const generationStarted = performance.now();
     const {batch} = await send('allocation/cards/batches',board,{ credentials: roster.map(row => row.credential), crashAfter: 4 },202);
+    ctx.traceJobs.push({ kind:'card', id:batch });
     let recoveryObserved;
     const job = await wait(async () => {
       const current = await get('allocation/cards/batches/' + batch);
@@ -230,7 +224,9 @@ const scenarios = {
     for (let copy=0; copy<3; copy++) {
       const batch = randomUUID();
       batchIds.push(batch);
-      await send('examination/scans/batches/' + batch,scanner,{digest,length:payload.length},201);
+      ctx.traceJobs.push({ kind:'scan', id:batch });
+      const manifest = await send('examination/scans/batches/' + batch,scanner,{digest,length:payload.length},201);
+      assert.equal(manifest.correlationId,traceId,'scan batch persists its originating trace');
       await send('examination/scans/batches/' + batch + '/chunk',scanner,{offset:0,bytes:payload.subarray(0,split).toString('base64')},200,'PUT');
       if (!copy) {
         await interruptedChunk(batch,split,payload.subarray(split));
@@ -245,6 +241,18 @@ const scenarios = {
     }
     assert.deepEqual(manifests[0],manifests[1]); assert.deepEqual(manifests[1],manifests[2]);
     manifests[0].forEach((sheet,index) => ctx.sheet.set(index,sheet));
+    await writeFile(resolve(dir,'scanning-hub-fixture.json'),JSON.stringify({ correlationId:traceId,
+      sheets:[sheetInput(0),sheetInput(1)], canonicalSheetIds:manifests[0].map(sheet => sheet.id) },null,2)+'\n');
+    const eventList = await wait(() => get('examination/events'), value => value.entries.some(event =>
+      event.type === 'SheetUploaded' && event.aggregateId === manifests[0][0].id && event.correlationId === traceId && event.consumedBy.includes('examination')),'sheet event consumer receipt');
+    const sheetEvent = eventList.entries.find(event => event.type === 'SheetUploaded' && event.aggregateId === manifests[0][0].id && event.correlationId === traceId);
+    assert(sheetEvent,'correlated SheetUploaded event exists in durable outbox');
+    await writeFile(resolve(dir,'scanning-hub-fixture.json'),JSON.stringify({ correlationId:traceId,
+      sheets:[sheetInput(0),sheetInput(1)], canonicalSheetIds:manifests[0].map(sheet => sheet.id), sheetEventId:sheetEvent.id },null,2)+'\n');
+    const sheetCountBeforeReplay = (await get('examination/audit')).sheets;
+    await send('examination/events/replay/' + sheetEvent.id,board,undefined,202);
+    await wait(() => get('examination/events'), value => value.entries.some(event => event.id === sheetEvent.id && event.publishedAt && event.consumedBy.includes('examination')),'deduplicated event replay');
+    assert.equal((await get('examination/audit')).sheets,sheetCountBeforeReplay,'duplicate event must not create another sheet');
     const seed = 20261220;
     let state = seed;
     const actions = [];
@@ -258,7 +266,7 @@ const scenarios = {
         assert.equal(replay.offset,payload.length);
       } else if (action === 1) {
         const manifest = await send('examination/scans/batches/' + batch,scanner,{digest,length:payload.length},201);
-        assert.deepEqual(manifest,{offset:payload.length,complete:true});
+        assert.deepEqual(manifest,{offset:payload.length,complete:true,correlationId:traceId});
       } else if (action === 2) {
         const repeat = await send('examination/scans/batches/' + batch + '/complete',scanner);
         assert.deepEqual(repeat.sheets,manifests[0]);
@@ -270,12 +278,14 @@ const scenarios = {
     }
     const checksAfter = await get('examination/audit');
     assert.equal(checksAfter.sheets,checksBefore.sheets + 2);
-    return { interruptedAt:split,totalBytes:payload.length,sheetIds:manifests[0].map(row => row.id), repeatedBatches:2, seed, actions };
+    return { interruptedAt:split,totalBytes:payload.length,sheetIds:manifests[0].map(row => row.id), repeatedBatches:2,
+      duplicateEvent:sheetEvent.id, duplicateConsumer:'examination', correlationId:traceId, seed, actions };
   },
   async 10() {
     await ensureScans(); await key(false);
     const first = (await score()).run;
     await publish(first,'Final marks from original answer key');
+    const oldSelection = ctx.publication.result.selection;
     await key(true);
     const second = (await score()).run;
     const revised = await publish(second,'Three corrected answers and one dropped question');
@@ -283,11 +293,22 @@ const scenarios = {
     assert.deepEqual(revised.result.explanation.questionChanges.map(row => row.question),[1,2,3]);
     assert(second.marks.some(mark => mark.normalCents !== first.marks.find(old => old.candidateId === mark.candidateId).normalCents));
     assert(second.marks.every(mark => mark.questionQuarters[3] === 4));
+    ctx.walkthroughData = {
+      email:ctx.people[0].email,candidateId:id(ctx.people[0]),sheetId:ctx.sheet.get(0).id,currentRevision:revised.release.revision,
+      oldSelection,
+    };
     return { initial:first.runId, rescored:second.runId, cohort:8, explanation:revised.result.explanation };
   },
   async 3() {
     await cohort();
     const first = await cards();
+    ctx.oldCardForWalkthrough = first[0].credential;
+    if (ctx.walkthroughData && process.env.WALKTHROUGH_FIXTURE) await writeFile(resolve(process.env.WALKTHROUGH_FIXTURE),JSON.stringify({
+      ...ctx.walkthroughData,oldCard:ctx.oldCardForWalkthrough,
+    },null,2)+'\n');
+    if (ctx.walkthroughData && process.env.ASSESSMENT_WALKTHROUGH) await writeFile(resolve(process.env.ASSESSMENT_WALKTHROUGH),JSON.stringify({
+      email:ctx.walkthroughData.email,candidateId:ctx.walkthroughData.candidateId,sheetId:ctx.walkthroughData.sheetId,
+    },null,2)+'\n');
     const cancelled = await send('allocation/centres/cancel',board,{centre:ctx.centres.a});
     assert.equal(cancelled.revoked,4); assert.equal(cancelled.allocated,4);
     const second = await cards();
@@ -306,6 +327,7 @@ const scenarios = {
   async 5() {
     const roster = await cohort();
     const {batch} = await send('allocation/cards/batches',board,{ credentials: roster.map(row => row.credential), paceMs:800 },202);
+    ctx.traceJobs.push({ kind:'card', id:batch });
     await wait(() => get('allocation/cards/batches/' + batch), job => job.cursor > 0 && job.status === 'running', 'bulk active');
     const before = await get('allocation/cards/artifacts');
     const version = before.find(row => row.credential === roster[0].credential)?.photoVersion ?? 0;
@@ -459,7 +481,7 @@ const scenarios = {
   },
   async 16() {
     await cohort(); await attendance(0);
-    const image = { mime:'image/png',data:Buffer.from('broken-image').toString('base64') };
+    const image = generatedImage(16,true);
     const quarantined = await send('examination/sheets',scanner,{...sheetInput(0),image},201);
     assert.equal(quarantined.state,'quarantine');
     const alerts = await wait(() => get('notifications/review-alerts',reviewer), rows => rows.some(row => row.sheetId === quarantined.id),'review alert');
@@ -512,6 +534,7 @@ const scenarios = {
   async 6() {
     const roster = await cohort();
     const {batch} = await send('allocation/cards/batches',board,{credentials:roster.map(row => row.credential), paceMs:600},202);
+    ctx.traceJobs.push({ kind:'card', id:batch });
     const before = await get('allocation/cards/batches/' + batch);
     assert(before.cursor < before.total);
     const started = performance.now();
@@ -537,6 +560,11 @@ const scenarios = {
     await send('examination/sheets/' + unreadable.id + '/review',reviewer,{decision:'rejected',reason:'Verified readable original already accepted'},200,'PUT');
     const completed = await score();
     assert.equal(completed.run.marks.length,8);
+    const correlated = await wait(() => get('examination/events'), value => value.entries.some(event =>
+      event.type === 'SheetUploaded' && event.aggregateId === ctx.sheet.get(1).id && event.correlationId === traceId && event.consumedBy.includes('examination')),'walkthrough sheet event');
+    const sheetEvent = correlated.entries.find(event => event.type === 'SheetUploaded' && event.aggregateId === ctx.sheet.get(1).id && event.correlationId === traceId);
+    await writeFile(resolve(dir,'scanning-hub-fixture.json'),JSON.stringify({ correlationId:traceId,
+      sheets:[sheetInput(1)], canonicalSheetIds:[ctx.sheet.get(1).id], sheetEventId:sheetEvent.id },null,2)+'\n');
     return { previewScores:7,blockedWhileUnreadable:true,finalScores:8 };
   },
 };
@@ -586,5 +614,63 @@ for (const number of numbers) {
       sheetId:ctx.sheet.get(0).id, resultRevision:ctx.publication.release.revision },null,2)+'\n');
   }
   console.log(record.status + ' scenario ' + number, record.error ?? record.outcome);
+}
+if (requested === 'all' && process.exitCode !== 1) {
+  try {
+    const serviceEvents = {};
+    for (const service of ['application','allocation','examination','results','notifications']) {
+      const result = await get(service + '/events');
+      serviceEvents[service] = result.entries.filter(event => event.correlationId === traceId);
+      assert(serviceEvents[service].length > 0, 'No correlated events from ' + service);
+    }
+    const requireEvent = (service, type) => {
+      const event = serviceEvents[service].find(row => row.type === type);
+      assert(event, 'Missing correlated ' + type + ' event from ' + service);
+      return event;
+    };
+    const sourceEvents = [
+      requireEvent('application','ApplicationSubmitted'),
+      requireEvent('application','PaymentConfirmed'),
+      requireEvent('allocation','SeatAllocated'),
+      requireEvent('examination','SheetUploaded'),
+      requireEvent('examination','ResultSnapshotPrepared'),
+      requireEvent('results','ResultRevisionPublished'),
+      requireEvent('notifications','NotificationDelivered'),
+    ];
+    const inboxes = {};
+    for (const service of ['allocation','examination','results','notifications']) {
+      const result = await get(service + '/events/inbox?correlationId=' + encodeURIComponent(traceId));
+      inboxes[service] = result.entries;
+    }
+    const receipt = (service, event) => {
+      const row = inboxes[service].find(item => item.eventId === event.id && item.correlationId === traceId && item.eventType === event.type);
+      assert(row,'Missing correlated ' + event.type + ' inbox receipt in ' + service);
+      return { consumer:row.consumer,eventId:row.eventId,correlationId:row.correlationId,processedAt:row.processedAt };
+    };
+    const eventProof = sourceEvents.map(event => ({ ...event,
+      receipt: event.type === 'PaymentConfirmed' ? receipt('allocation',event)
+        : event.type === 'SeatAllocated' || event.type === 'ResultSnapshotPrepared' || event.type === 'SheetUploaded'
+        ? receipt(event.type === 'SeatAllocated' || event.type === 'SheetUploaded' ? 'examination' : 'results',event)
+        : event.type === 'ResultRevisionPublished' ? receipt('notifications',event) : undefined,
+    }));
+    const jobs = [];
+    for (const item of ctx.traceJobs) {
+      const path = item.kind === 'allocation' ? 'allocation/jobs/' + item.id
+        : item.kind === 'card' ? 'allocation/cards/batches/' + item.id
+        : item.kind === 'scan' ? 'examination/scans/batches/' + item.id
+        : 'examination/scoring-jobs/' + item.id;
+      const job = await get(path,item.kind === 'scan' ? scanner : board);
+      assert.equal(job.correlationId,traceId,item.kind + ' job lost the originating correlation ID');
+      jobs.push({ kind:item.kind,id:item.id,correlationId:job.correlationId,status:job.status ?? (job.complete ? 'complete' : 'in-progress') });
+    }
+    const trace = { status:'PASS', correlationId:traceId, services:Object.fromEntries(Object.entries(serviceEvents).map(([service,entries])=>[service,entries.length])),
+      events:eventProof.map(({id,type,producer,correlationId,causationId,consumedBy})=>({id,type,producer,correlationId,causationId,consumedBy})), jobs, verifiedAt:new Date().toISOString() };
+    await writeFile(resolve(dir,'correlation-trace.json'),JSON.stringify(trace,null,2)+'\n');
+    console.log('PASS end-to-end correlation trace',trace);
+  } catch (error) {
+    process.exitCode=1;
+    await writeFile(resolve(dir,'correlation-trace.json'),JSON.stringify({status:'FAIL',correlationId:traceId,error:String(error),verifiedAt:new Date().toISOString()},null,2)+'\n');
+    console.error('FAIL end-to-end correlation trace',error);
+  }
 }
 console.log(observed);

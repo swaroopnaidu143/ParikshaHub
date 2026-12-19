@@ -22,6 +22,8 @@
     "load": "node load-tests/run.mjs",
     "scenario": "node scenarios/assessment.mjs",
     "scenario:all": "node scenarios/assessment.mjs all",
+    "scanning-hub": "node simulators/scanning-hub.mjs",
+    "test:live:i4": "vitest run --config vitest.live.config.ts",
     "invariants:check": "node scripts/audit.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "lint": "node scripts/lint.mjs"

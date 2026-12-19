@@ -33,6 +33,10 @@ type RefundIntent = { reason: string; requestId: string; nextCheck: number; comp
 const providerState = z.object({ status: z.enum(['success', 'pending', 'failure']), amount: z.literal(10000) });
 
 async function upsertRoster(tx: Tx, event: Event) {
+  if (event.eventType === 'SheetUploaded') {
+    payloads.SheetUploaded.parse(event.payload);
+    return;
+  }
   await lock(tx, 'examination');
   const old = await get<Roster>(tx, 'roster', event.aggregateId);
   if (old && old.data.version >= event.aggregateVersion) return;

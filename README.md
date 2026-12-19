@@ -54,9 +54,23 @@ npm run scenario -- 1
 npm run scenario -- 4
 npm run scenario:all
 npm run invariants:check
+npm.cmd test
+npm.cmd run test:e2e
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run build
 ```
 
 The number-specific commands and the aggregate runner save JSON evidence under `reports/assessment` by default and return a nonzero exit code for a failed or partial run. The PowerShell Docker wrapper can drive the same runner without host-installed Node.
+
+Scenario 7 also creates a synthetic scanner fixture. To independently interrupt, resume and duplicate uploads against the real ingestion API, set `BASE_URL` to the assessment gateway and run:
+
+```powershell
+$env:BASE_URL='http://localhost:8107'
+npm.cmd run scanning-hub -- --fixture reports/assessment/scanning-hub-fixture.json --chunk-bytes 512 --interrupt-at 1300 --fail-every 3 --duplicate-batches 2 --seed 20261221
+```
+
+The simulator writes `scanning-hub-checkpoint.json` after every committed chunk. Resume that batch using its recorded UUID and the same fixture: `npm.cmd run scanning-hub -- --fixture reports/assessment/scanning-hub-fixture.json --batch-id <uuid> --interrupt-at -1`. To route a deliberately invalid image through quarantine, add `--corrupt-index 1`; use a fresh isolated database if the fixture candidate's scoring run is still needed. After a full scenario run, randomized I4 actions against the live database run with `I4_FIXTURE=reports/assessment/scanning-hub-fixture.json`, `I4_SEED=20261221`, and `npm.cmd run test:live:i4`. The all-scenario runner writes `correlation-trace.json`, including producer events, downstream inbox receipts and durable job records.
 
 ## Documentation
 

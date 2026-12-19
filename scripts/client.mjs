@@ -3,8 +3,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 export const base = process.env.BASE_URL ?? 'http://localhost:8097';
 const password = 'ParikshaDemo2026!';
 
-export async function call(path, { token, method = 'GET', body, status = 200, headers = {} } = {}) {
-  const response = await fetch(base + path, {
+export async function call(path, { baseUrl = base, token, method = 'GET', body, status = 200, headers = {} } = {}) {
+  const response = await fetch(baseUrl + path, {
     method,
     headers: { ...headers, ...(token ? { authorization: 'Bearer ' + token } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),

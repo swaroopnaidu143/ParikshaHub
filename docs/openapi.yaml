@@ -1417,6 +1417,26 @@
             "$ref": "#/components/responses/RequestError"
           }
         }
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
       }
     },
     "/api/examination/scans/batches/{id}/chunk": {
@@ -1597,6 +1617,66 @@
     },
     "/api/simulator/clock/advance": {
       "post": {
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
+      }
+    },
+    "/api/application/events/inbox": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
+      }
+    },
+    "/api/allocation/events/inbox": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
+      }
+    },
+    "/api/examination/events/inbox": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
+      }
+    },
+    "/api/results/events/inbox": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
+      }
+    },
+    "/api/notifications/events/inbox": {
+      "get": {
         "responses": {
           "200": {
             "description": "Operation completed"

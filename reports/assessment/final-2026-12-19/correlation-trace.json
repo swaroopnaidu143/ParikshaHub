@@ -1,0 +1,6 @@
+{
+  "status": "FAIL",
+  "correlationId": "pariksha-final-20261219",
+  "error": "AssertionError [ERR_ASSERTION]: Missing correlated SeatAllocated event or consumer receipt from allocation",
+  "verifiedAt": "2026-12-19T17:31:23.555Z"
+}

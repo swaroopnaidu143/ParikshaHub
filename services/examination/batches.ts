@@ -26,7 +26,14 @@ export function registerBatches<T>(app: Express, schema: z.ZodType<T>, ingest: (
       await insert(tx, 'scan-batch', id, batch);
       return batch;
     });
-    res.status(201).json({ offset: batch.offset, complete: Boolean(batch.sheets) });
+    res.status(201).json({ offset: batch.offset, complete: Boolean(batch.sheets), correlationId: batch.correlationId });
+  });
+  app.get('/scans/batches/:id', async (req, res) => {
+    const owner = actor(req, 'scanner');
+    const id = z.uuid().parse(req.params.id);
+    const batch = (await get<Batch>(db, 'scan-batch', id))?.data;
+    if (!batch || batch.owner !== owner.id) throw new HttpError(404, 'Unknown scan batch');
+    res.json({ digest: batch.digest, length: batch.length, offset: batch.offset, complete: Boolean(batch.sheets), correlationId: batch.correlationId });
   });
   app.put('/scans/batches/:id/chunk', async (req, res) => {
     const owner = actor(req, 'scanner').id;

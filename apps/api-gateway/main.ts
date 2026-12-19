@@ -127,10 +127,24 @@ if (broker) {
     const rows = await db.outbox.findMany({
       select: { id: true, envelope: true, publishedAt: true }, orderBy: { sequence: 'desc' }, take: 50,
     });
-    res.json({ ...(await auditEvents()), entries: rows.map(row => ({
-      id: row.id, publishedAt: row.publishedAt,
-      ...z.object({ eventType: z.string(), schemaVersion: z.number(), aggregateId: z.string() }).transform(event => ({ type: event.eventType, schemaVersion: event.schemaVersion, aggregateId: event.aggregateId })).parse(row.envelope),
-    })) });
+    const consumed = rows.length ? await db.inbox.findMany({ where: { eventId: { in: rows.map(row => row.id) } } }) : [];
+    res.json({ ...(await auditEvents()), entries: rows.map(row => {
+      const event = z.object({ eventId: z.uuid(), eventType: z.string(), schemaVersion: z.number(), producer: z.string(),
+        aggregateId: z.string(), aggregateVersion: z.number(), correlationId: z.string(), causationId: z.uuid().nullable() }).parse(row.envelope);
+      return { id: row.id, publishedAt: row.publishedAt, type: event.eventType, schemaVersion: event.schemaVersion,
+        producer: event.producer, aggregateId: event.aggregateId, aggregateVersion: event.aggregateVersion,
+        correlationId: event.correlationId, causationId: event.causationId,
+        consumedBy: consumed.filter(receipt => receipt.eventId === row.id).map(receipt => receipt.consumer).sort() };
+    }) });
+  });
+  app.get('/events/inbox', async (req, res) => {
+    actor(req, 'board');
+    const correlationId = req.query.correlationId === undefined ? undefined : z.string().min(1).max(100).parse(req.query.correlationId);
+    const entries = await db.inbox.findMany({
+      where: correlationId ? { correlationId } : {}, orderBy: { processedAt: 'desc' }, take: 100,
+      select: { consumer: true, eventId: true, eventType: true, producer: true, aggregateId: true, correlationId: true, processedAt: true },
+    });
+    res.json({ entries });
   });
   app.post('/events/replay/:id', async (req, res) => {
     actor(req, 'board');

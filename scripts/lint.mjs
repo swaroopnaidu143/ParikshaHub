@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-const roots = ['apps','packages','services','scripts','scenarios','tests','load-tests'];
+const roots = ['apps','packages','services','scripts','scenarios','simulators','tests','load-tests'];
 const ignored = new Set(['node_modules','dist']);
 const supported = new Set(['.ts','.tsx','.mjs']);
 const problems = [];

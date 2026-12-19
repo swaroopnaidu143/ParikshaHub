@@ -1,0 +1,8 @@
+{
+  "number": 1,
+  "status": "FAIL",
+  "error": "TimeoutError: The operation was aborted due to timeout",
+  "durationMs": 183285,
+  "fixture": "80c62fbf",
+  "verifiedAt": "2026-12-19T18:08:59.461Z"
+}

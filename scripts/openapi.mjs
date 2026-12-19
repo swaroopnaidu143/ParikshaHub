@@ -7,7 +7,7 @@ const additions = {
   '/api/allocation/cards/batches/{id}': { get: 200 },
   '/api/allocation/cards/artifacts': { get: 200 },
   '/api/allocation/cards/compatibility': { get: 200 },
-  '/api/examination/scans/batches/{id}': { post: 201 },
+  '/api/examination/scans/batches/{id}': { post: 201, get: 200 },
   '/api/examination/scans/batches/{id}/chunk': { put: 200 },
   '/api/examination/scans/batches/{id}/complete': { post: 200 },
   '/api/examination/scoring-jobs': { post: 202 },
@@ -18,6 +18,9 @@ const additions = {
   '/api/notifications/review-alerts': { get: 200 },
   '/api/simulator/clock/advance': { post: 200 },
 };
+for (const service of ['application','allocation','examination','results','notifications']) {
+  additions['/api/' + service + '/events/inbox'] = { get: 200 };
+}
 for (const [path, verbs] of Object.entries(additions)) {
   spec.paths[path] = {};
   for (const [verb, code] of Object.entries(verbs)) {

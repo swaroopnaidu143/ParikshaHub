@@ -37,6 +37,6 @@ The authoritative requirements and conflict decisions are in [REQUIREMENTS.md](R
 
 ## Known compliance limits
 
-Scanner upload fault injection currently lives in the assessment scenario runner rather than a separately packaged scanning-hub simulator. I4 has repeat-upload and deterministic seeded action-sequence coverage, but no dedicated `fast-check` property suite. The correlation-ID additions to persisted allocation, card and scan jobs are source-verified; prior full scenario evidence predates these additions and has not been rerun against a rebuilt image. The walkthrough is a real 40.92-second local recording, but it has not been uploaded to Drive or Loom. See [the final compliance audit](COMPLIANCE_AUDIT.md) for status and evidence boundaries.
+The standalone scanning-hub CLI is in [scanning-hub.mjs](../simulators/scanning-hub.mjs). I4 randomized action sequences run through live APIs and the database in [i4-ingestion.test.ts](../tests/live/i4-ingestion.test.ts). Inbox metadata makes consumer receipts queryable by correlation ID; the full runner records end-to-end event and job evidence. The walkthrough is a real 40.92-second local recording, but it has not been uploaded to Drive or Loom. See [the final compliance audit](COMPLIANCE_AUDIT.md) for the final runtime evidence boundary.
 
 The candidate must share the walkthrough through Drive or Loom and add the link wherever the submission requests it. No external upload or GitHub push has been made.

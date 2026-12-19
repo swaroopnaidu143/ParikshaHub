@@ -1,0 +1,7 @@
+{
+  "number": 15,
+  "status": "FAIL",
+  "stage": "runner startup",
+  "error": "AssertionError [ERR_ASSERTION]: POST /api/application/login {\"error\":\"Internal error\",\"correlationId\":\"934f7e42-8134-4505-8ada-3e94e0075c25\"}\n\n500 !== 200\n",
+  "verifiedAt": "2026-12-19T18:04:51.369Z"
+}

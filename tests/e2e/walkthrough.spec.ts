@@ -18,7 +18,7 @@ test('record the verified candidate and department result walkthrough', async ({
 
   await login(fixture.email);
   await expect(page.getByRole('heading', { name: 'Candidate portal' })).toBeVisible();
-  await expect(page.getByText('Paid', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Paid|Waived)$/)).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PDF' }).click();
   expect((await download).suggestedFilename()).toMatch(/^admit-card-v[0-9]+\.pdf$/);

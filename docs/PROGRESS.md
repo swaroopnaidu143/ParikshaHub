@@ -27,6 +27,16 @@ Measured result reads: 2,000/2,000 HTTP 200 at 54.05 requests/s (p95 1,377.09 ms
 
 The final security-pattern scan found no likely key/token formats. package-lock.json, the Prisma schema and migration are present. Source history is preserved; all changes are local and have not been pushed.
 
+## Updated traceability and scanner work — December 19, 2026
+
+Added a standalone scanning-hub CLI in `simulators/scanning-hub.mjs` with generated PNG fixtures, resumable chunk upload, duplicate batch replay, corrupt image selection, and deterministic interruption/failure switches. Added a live fast-check I4 suite in `tests/live/i4-ingestion.test.ts`; it generates retry/replay/scoring action sequences and checks canonical sheet and score identity against the real API/DB. The suite exists but was not executed because the latest Compose API became unavailable.
+
+Added event correlation metadata to durable inbox rows, migration `202612190002_inbox_trace`, an authenticated gateway inbox inspection route, and a runner assertion spanning service outboxes, consumer inboxes and durable jobs. OpenAPI was regenerated. Source lint passed; updated Docker production build completed backend TypeScript and frontend production compilation. `npm.cmd test` passed 13 tests across five files. The separate live property suite, Playwright on the changed image and the latest correlation trace remain unverified.
+
+An isolated project `parikshahub-final` was built at port 8113. All migrations applied and services initially reported healthy. During the scenario attempt PostgreSQL entered crash recovery; runner logins returned 500 and a retry timed out. Current endpoint status was not healthy/reachable at the end of this turn. No old volume or source history was deleted. Earlier 18/18 scenario and 10/10 invariant evidence remains historical for the pre-inbox-migration build; see `docs/FINAL_REPORT.md` for exact latest status and retained local performance evidence.
+
+Inspected `reports/assessment/walkthrough.webm` with frame sampling: 40.92 seconds, architecture, candidate application/admit-card, worker kill/replacement and invariant list are visible. It does not show a published result or queue trace and has no narration. `docs/DEMO_SCRIPT.md` now gives an exact 2:30–3:00 recording sequence. Candidate-hosted video remains a manual submission requirement.
+
 ## Final compliance audit — December 19, 2026
 
 Added [the final compliance matrix](COMPLIANCE_AUDIT.md), expanded solution verification/limitations, completed the implemented event catalogue, and added the missing application session inspection route to OpenAPI. Persisted allocation, card and scan batch jobs now carry the originating correlation ID. `npm.cmd run lint`, `npm.cmd run typecheck`, `node scripts/openapi.mjs`, OpenAPI parse/path check and `git diff --check` passed. The host Vitest retry outside the sandbox reported 8 passed, 2 timed out and 3 skipped: the 5-second fast-check budgets expired under this host run, and HTTP setup exceeded its 10-second hook budget. Historical clean-clone Docker evidence remains 13/13 passed; no Docker-backed rerun was possible in this review because access to the Docker engine pipe was denied. The compliance matrix records remaining PARTIAL items; no push or external upload occurred.

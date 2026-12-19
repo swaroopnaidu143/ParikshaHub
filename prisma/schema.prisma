@@ -31,6 +31,10 @@ model Outbox {
 model Inbox {
   consumer    String
   eventId     String   @db.Uuid
+  eventType   String?
+  producer    String?
+  aggregateId String?
+  correlationId String?
   processedAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@id([consumer, eventId])

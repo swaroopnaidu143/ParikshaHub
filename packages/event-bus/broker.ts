@@ -9,7 +9,7 @@ const retryDelays = [1_000, 4_000, 16_000, 64_000, 256_000];
 const subscriptions = {
   allocation: ['PaymentConfirmed', 'FeeWaiverApproved', 'AllocationRequested', 'CandidatePhotoUpdated'],
   'legacy-photo': ['CandidatePhotoUpdated'],
-  examination: ['SeatAllocated', 'AdmitCardRevoked'],
+  examination: ['SeatAllocated', 'AdmitCardRevoked', 'SheetUploaded'],
   results: ['ResultSnapshotPrepared'],
   notifications: ['ResultPublished', 'ResultRevisionPublished', 'CandidateRelocated', 'SheetQuarantined'],
 } as const satisfies Record<string, readonly EventType[]>;
@@ -81,7 +81,8 @@ export async function openBroker(consumer?: Consumer, handle?: HandleEvent) {
         const valid = event;
         await transact(async tx => {
           const inserted = await tx.inbox.createMany({
-            data: [{ consumer, eventId: valid.eventId }], skipDuplicates: true,
+            data: [{ consumer, eventId: valid.eventId, eventType: valid.eventType, producer: valid.producer,
+              aggregateId: valid.aggregateId, correlationId: valid.correlationId }], skipDuplicates: true,
           });
           if (inserted.count) await handle(tx, valid);
         });
