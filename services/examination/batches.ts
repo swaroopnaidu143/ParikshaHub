@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { actor, correlation, HttpError } from '../../packages/config/http.js';
 import { all, db, get, insert, lock, save, transact } from '../../packages/data/store.js';
 
-type Batch = { owner: string; digest: string; length: number; offset: number; sheets?: unknown[] };
+type Batch = { owner: string; digest: string; length: number; offset: number; correlationId: string; sheets?: unknown[] };
 const descriptor = z.object({ digest: z.string().regex(/^[a-f0-9]{64}$/), length: z.number().int().min(1).max(16_000_000) });
 const chunk = z.object({ offset: z.number().int().nonnegative(), bytes: z.base64().min(4).max(500_000) });
 const chunkId = (offset: number) => String(offset).padStart(9, '0');
@@ -22,7 +22,7 @@ export function registerBatches<T>(app: Express, schema: z.ZodType<T>, ingest: (
         if (existing.digest !== declared.digest || existing.length !== declared.length) throw new HttpError(409, 'Batch manifest differs');
         return existing;
       }
-      const batch = { ...declared, owner, offset: 0 };
+      const batch = { ...declared, owner, offset: 0, correlationId: correlation(req) };
       await insert(tx, 'scan-batch', id, batch);
       return batch;
     });

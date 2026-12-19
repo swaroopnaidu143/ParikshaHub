@@ -26,3 +26,7 @@ A one-time timing rerun against an already-mutated database correctly hit the pu
 Measured result reads: 2,000/2,000 HTTP 200 at 54.05 requests/s (p95 1,377.09 ms) on the repeat run; 500/500 HTTP 200 at 28.12 requests/s while Examination and Scoring were stopped. See [the final report](FINAL_REPORT.md) and [traceability](TRACEABILITY.md).
 
 The final security-pattern scan found no likely key/token formats. package-lock.json, the Prisma schema and migration are present. Source history is preserved; all changes are local and have not been pushed.
+
+## Final compliance audit — December 19, 2026
+
+Added [the final compliance matrix](COMPLIANCE_AUDIT.md), expanded solution verification/limitations, completed the implemented event catalogue, and added the missing application session inspection route to OpenAPI. Persisted allocation, card and scan batch jobs now carry the originating correlation ID. `npm.cmd run lint`, `npm.cmd run typecheck`, `node scripts/openapi.mjs`, OpenAPI parse/path check and `git diff --check` passed. The host Vitest retry outside the sandbox reported 8 passed, 2 timed out and 3 skipped: the 5-second fast-check budgets expired under this host run, and HTTP setup exceeded its 10-second hook budget. Historical clean-clone Docker evidence remains 13/13 passed; no Docker-backed rerun was possible in this review because access to the Docker engine pipe was denied. The compliance matrix records remaining PARTIAL items; no push or external upload occurred.

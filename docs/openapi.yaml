@@ -1327,6 +1327,18 @@
         ]
       }
     },
+    "/api/application/session": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Operation completed"
+          },
+          "default": {
+            "$ref": "#/components/responses/RequestError"
+          }
+        }
+      }
+    },
     "/api/allocation/cards/batches": {
       "post": {
         "responses": {

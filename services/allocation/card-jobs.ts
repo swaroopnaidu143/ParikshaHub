@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Express } from 'express';
-import { actor, HttpError } from '../../packages/config/http.js';
+import { actor, correlation, HttpError } from '../../packages/config/http.js';
 import { config } from '../../packages/config/runtime.js';
 import { all, db, get, insert, lock, save, transact, type Tx } from '../../packages/data/store.js';
 import { getObject, putObject } from '../../packages/data/objects.js';
@@ -9,7 +9,7 @@ import { renderAdmitCard } from './admit-card.js';
 import type { Event } from '../../packages/contracts/events.js';
 
 const instance = randomUUID();
-type CardJob = { batch: string; credentials: string[]; cursor: number; written: string[]; priority: number;
+type CardJob = { batch: string; correlationId: string; credentials: string[]; cursor: number; written: string[]; priority: number;
   crashAfter?: number; crashedBy?: string; worker?: string; paceMs?: number; nextAt?: number };
 type Photo = { key: string; version: number };
 type Artifact = { key: string; photoVersion: number; worker: string; verificationCredential?: string };
@@ -22,7 +22,7 @@ export async function queuePhoto(tx: Tx, event: Event) {
   const seat = await tx.seat.findFirst({ where: { candidateId: photo.candidateId, active: true } });
   if (seat) {
     const batch = randomUUID();
-    await insert(tx, 'card-job', batch, { batch, credentials: [seat.id], cursor: 0, written: [], priority: 10 });
+    await insert(tx, 'card-job', batch, { batch, correlationId: event.correlationId, credentials: [seat.id], cursor: 0, written: [], priority: 10 });
   }
 }
 
@@ -85,7 +85,7 @@ export function registerCardJobs(app: Express) {
     }).parse(req.body);
     if ((!config.ASSESSMENT_MODE && (crashAfter || paceMs)) || (crashAfter && crashAfter >= credentials.length)) throw new HttpError(400, 'Invalid assessment fault');
     const batch = randomUUID();
-    await insert(db, 'card-job', batch, { batch, credentials, cursor: 0, written: [], priority: 0, crashAfter, paceMs });
+    await insert(db, 'card-job', batch, { batch, correlationId: correlation(req), credentials, cursor: 0, written: [], priority: 0, crashAfter, paceMs });
     res.status(202).json({ batch });
   });
   app.get('/cards/batches/:id', async (req, res) => {

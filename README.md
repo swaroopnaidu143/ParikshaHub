@@ -67,6 +67,7 @@ The number-specific commands and the aggregate runner save JSON evidence under `
 - [OpenAPI contract](docs/openapi.yaml)
 - [Operations](docs/operations.md)
 - [Final assessment report](docs/FINAL_REPORT.md)
+- [Final compliance audit](docs/COMPLIANCE_AUDIT.md)
 - [Demo script](docs/DEMO_SCRIPT.md)
 - [Interview guide](docs/INTERVIEW_GUIDE.md)
 - [Traceability](docs/TRACEABILITY.md)

@@ -14,6 +14,32 @@ The schema-version-1 envelope contains an event UUID, event type, producer, occu
 | Results | ResultPublished, ResultRevisionPublished | notifications |
 | Notification worker | NotificationDelivered, DepartmentNotificationAcknowledged | Retained history |
 
+The runtime contract currently implements this complete payload catalogue. Events described as retained-history-only are persisted and replayable but intentionally have no active consumer in this assessment topology.
+
+| Producer | Event (schema version) | Active consumer/effect |
+| --- | --- | --- |
+| Application | ApplicationSubmitted (1) | Retained history |
+| Application | CandidatePhotoUpdated (1, 2) | Allocation; V1 also legacy-photo |
+| Application | PaymentInitiated (1) | Retained history |
+| Application / reconciliation | PaymentConfirmed (1) | Allocation |
+| Application | FeeWaiverApproved (1) | Allocation |
+| Allocation worker/API | AllocationRequested (1) | Allocation |
+| Allocation | SeatAllocated (1) | Examination |
+| Allocation | AdmitCardRevoked (1) | Examination |
+| Allocation | CandidateRelocated (1) | Notifications |
+| Examination | SheetQuarantined (1) | Notifications |
+| Allocation | CentreCancelled (1) | Retained history |
+| Examination | AttendanceRecorded (1) | Retained history; scoring reads revisioned attendance state |
+| Examination | SheetUploaded (1) | Retained history; scoring reads accepted sheet state |
+| Examination | AnswerKeyPublished (1) | Retained history; scoring reads versioned key state |
+| Examination | ObjectionSubmitted (1) | Retained history |
+| Examination | RefundCompleted (1) | Retained history |
+| Scoring worker | ResultSnapshotPrepared (1) | Results |
+| Results | ResultPublished (1) | Notifications |
+| Results | ResultRevisionPublished (1) | Notifications |
+| Notification worker | NotificationDelivered (1) | Retained history |
+| Notification worker | DepartmentNotificationAcknowledged (1) | Retained history |
+
 Persistent messages require publisher confirms. A producer retains confirmed events in its outbox. Consumers use quorum queues, prefetch 1 and manual acknowledgement after their inbox and business effects commit. Retries use durable queues at 1, 4, 16, 64 and 256 seconds, then a dead-letter queue. Allocation requests, card revocations and result corrections use urgent quorum priority.
 
 Board users can inspect event metadata at `GET /api/{service}/events` and replay a retained event with `POST /api/{service}/events/replay/{id}`. Replay preserves the original envelope and event identity. Already committed inbox entries skip duplicate business effects. A failed producer progress update can republish a confirmed event after restart.

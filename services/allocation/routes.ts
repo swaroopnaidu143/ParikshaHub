@@ -66,7 +66,7 @@ async function allocate(tx: Tx, requestId: string, cause?: Event, affected?: Set
       await emit(tx, 'CandidateRelocated', row.candidateId, row.cardVersion, requestId,
         { candidateId: row.candidateId, revision: row.cardVersion, reason: 'Examination centre changed' }, cause);
       const batch = randomUUID();
-      await insert(tx, 'card-job', batch, { batch, credentials: [row.id], cursor: 0, written: [], priority: 10 });
+      await insert(tx, 'card-job', batch, { batch, correlationId: requestId, credentials: [row.id], cursor: 0, written: [], priority: 10 });
     }
     await emit(tx, 'SeatAllocated', row.candidateId, row.cardVersion * 2 - 1, requestId, {
       candidateId: row.candidateId, dob: candidate.dob, slotId: row.slotId, centre: slot.centre,
@@ -80,7 +80,7 @@ export async function handleAllocation(tx: Tx, event: Event) {
   await lock(tx, 'allocation');
   if (event.eventType === 'AllocationRequested') {
     const result = await allocate(tx, event.correlationId, event);
-    await save(tx, 'allocation-job', event.aggregateId, { status: 'complete', ...result });
+    await save(tx, 'allocation-job', event.aggregateId, { status: 'complete', correlationId: event.correlationId, ...result });
     return;
   }
   if (event.eventType === 'CandidatePhotoUpdated') return queuePhoto(tx, event);
@@ -111,8 +111,9 @@ export function registerAllocation(app: Express) {
     const user = actor(req, 'board');
     const job = randomUUID();
     await transact(async tx => {
-      await insert(tx, 'allocation-job', job, { status: 'queued' });
-      await emit(tx, 'AllocationRequested', job, 1, correlation(req), { requestedBy: user.id });
+      const requestId = correlation(req);
+      await insert(tx, 'allocation-job', job, { status: 'queued', correlationId: requestId });
+      await emit(tx, 'AllocationRequested', job, 1, requestId, { requestedBy: user.id });
     });
     res.status(202).json({ job });
   });

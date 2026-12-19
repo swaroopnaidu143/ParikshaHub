@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const spec = JSON.parse(await readFile('docs/openapi.json','utf8'));
 const additions = {
+  '/api/application/session': { get: 200 },
   '/api/allocation/cards/batches': { post: 202 },
   '/api/allocation/cards/batches/{id}': { get: 200 },
   '/api/allocation/cards/artifacts': { get: 200 },

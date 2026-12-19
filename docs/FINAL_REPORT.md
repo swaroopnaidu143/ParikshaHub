@@ -26,9 +26,9 @@ Use the matrix for any failed or partially exercised criteria. Production worklo
 
 ## Official assessment completion
 
-- **Verified level:** Outstanding scenario coverage in a synthetic, scaled-down local environment. This is evidence of the requested workflows, not a production-capacity certification.
+- **Verified level:** Strong scenario coverage in a synthetic, scaled-down local environment. The final compliance audit records remaining Outstanding evidence gaps (I4 fast-check property coverage, standalone scanning simulator, live verification of final correlation propagation, and hosted walkthrough link). This is not a production-capacity certification.
 - **Official scenarios:** 18 PASS, 0 PARTIAL, 0 FAIL, 0 NOT IMPLEMENTED. Each scenario also ran once from a fresh local clone using the Docker-only runner. [Fresh-clone evidence](../reports/assessment/clean-clone/acceptance.md); each JSON is under [clean-clone scenario evidence](../reports/assessment/clean-clone/).
-- **Invariants:** 10 PASS in the live service audit, with randomized allocation and scan actions in the scenario/property evidence. [Audit output](../reports/assessment/invariants.json), [database constraints](../reports/assessment/constraints.txt).
+- **Invariants:** 10 PASS in the live service audit. Randomized allocation properties cover I2/I3; I4 uses deterministic seeded upload retry actions and live duplicate/recovery evidence, not a fast-check property. [Audit output](../reports/assessment/invariants.json), [database constraints](../reports/assessment/constraints.txt).
 - **Automated tests:** 13 Vitest checks across unit, integration and property suites; 3 Playwright workflows passed. Scenario-runner checks are reported separately from framework test totals.
 - **Fresh-clone build checks:** production build, lint and TypeScript checks passed. The all-scenario Docker run completed against the clone at commit `3492e313343d2d6a4870254c7b590061e5ecdea7`. Later runner-only timing instrumentation passed Scenarios 4 and 11 against live isolated Compose services.
 - **Current local service:** isolated verification project at `http://localhost:8108`; the original demo gateway remains healthy at `http://localhost:8097`. [Final Docker snapshot](../reports/assessment/clean-clone/containers.txt).
@@ -55,3 +55,5 @@ The primary demo credentials are synthetic, documented in README, and intended o
 ## Repository and test checks
 
 The final source passed `node --check scenarios/assessment.mjs`, `npm.cmd run lint`, and `npm.cmd run typecheck`. Vitest passed all 13 checks in Docker; the 3 Playwright workflows passed on the running assessment stack. The host Vitest launch was blocked by the workspace sandbox denying parent-directory access, so the same test suite was run inside the fresh Docker image as root, without modifying the production container user or global PowerShell policy. A targeted scan found no private-key, AWS-key, GitHub-token or common API-key patterns. The dependency lockfile, Prisma schema and migration are present. See [security and repository scan](../reports/assessment/security-scan.txt) and [test evidence](../reports/assessment/unit-run.txt).
+
+The December 19 source/documentation review is recorded in [COMPLIANCE_AUDIT.md](COMPLIANCE_AUDIT.md). Its source-level correlation additions passed TypeScript and lint checks but were not rebuilt into a running Docker image during that review.
