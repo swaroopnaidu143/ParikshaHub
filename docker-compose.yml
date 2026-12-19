@@ -5,6 +5,10 @@ x-service: &service
   pull_policy: never
   init: true
   restart: on-failure
+  # Keep a multi-service local assessment stack inside a 6 GiB aggregate envelope.
+  # Override PARIKSHA_SERVICE_MEMORY if local debugging needs more headroom.
+  mem_limit: ${PARIKSHA_SERVICE_MEMORY:-384m}
+  mem_reservation: 128m
   depends_on:
     postgres:
       condition: service_healthy
@@ -40,11 +44,14 @@ services:
     image: postgres:17.7-alpine
     environment:
       POSTGRES_PASSWORD: postgres_local
+    mem_limit: 768m
+    mem_reservation: 512m
+    shm_size: 128m
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/10-services.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres && test \"$(psql -U postgres -Atqc \"SELECT count(*) FROM pg_database WHERE datname = 'simulator'\")\" = 1"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres && test \"$(psql -U postgres -Atqc \"SELECT count(*) FROM pg_database WHERE datname IN ('application','allocation','examination','results','notifications','simulator')\")\" = 6"]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -54,6 +61,8 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: pariksha
       RABBITMQ_DEFAULT_PASS: pariksha_local
+    mem_limit: 512m
+    mem_reservation: 256m
     volumes:
       - rabbitmq:/var/lib/rabbitmq
     healthcheck:
@@ -64,6 +73,8 @@ services:
 
   redis:
     image: redis:7.4.7-alpine
+    mem_limit: 192m
+    mem_reservation: 96m
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -76,6 +87,8 @@ services:
     environment:
       MINIO_ROOT_USER: pariksha-local
       MINIO_ROOT_PASSWORD: pariksha-local-objects
+    mem_limit: 384m
+    mem_reservation: 128m
     volumes:
       - objects:/data
 

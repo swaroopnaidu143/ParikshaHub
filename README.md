@@ -10,7 +10,21 @@ Run this command from the repository root with Docker Engine and Docker Compose.
 docker compose up --build
 ```
 
-Open [the local portal](http://localhost:8097). Compose applies the migrations and seeds three examination slots and seven roles. Inspect [gateway readiness](http://localhost:8097/readyz) and use `docker compose ps` to check all containers. Set `WEB_PORT` if necessary.
+When Docker Engine is responsive, stop only redundant ParikshaHub verification projects before running one stack. Compose `stop` preserves named volumes and evidence:
+
+```powershell
+docker compose -p parikshahub-final -f docker-compose.yml -f docker-compose.assessment.yml stop
+docker compose -p parikshahub-outstanding -f docker-compose.yml -f docker-compose.assessment.yml stop
+docker compose up -d --build --wait
+```
+
+The two stop commands were attempted during the current runtime incident but did not return because Docker's API was timing out. They have not been reported as successful.
+
+After Compose reports all services healthy, open [the local portal](http://localhost:8097). Compose applies migrations and seeds three examination slots and seven roles. Inspect [gateway readiness](http://localhost:8097/readyz) and run `docker compose ps` to check the stack. Set `WEB_PORT` if necessary.
+
+**Current local-runtime status (December 20, 2026):** Docker Desktop's Linux VM recorded a global OOM kill and subsequent containerd/Docker API timeouts. PostgreSQL logged an unclean shutdown and automatic recovery. At the latest check, the Docker Engine would answer `docker info` but hung on container-list and stop requests; no application URL is currently verified as responding. This is a host/runtime incident, not a passing deployment. See the [recovery diagnosis](reports/assessment/recovery-diagnosis.md) and [verification limits](docs/FINAL_REPORT.md). Do not start additional Compose projects until Docker Engine listing works again.
+
+The Compose file sets memory ceilings of 384 MiB per API/worker container, 768 MiB for PostgreSQL, 512 MiB for RabbitMQ, 192 MiB for Redis and 384 MiB for MinIO. These limits cap one full local stack at about 6 GiB. PostgreSQL readiness checks all six service databases; application/examination readiness also waits for the object bucket to be prepared.
 
 | Role | Demo email |
 | --- | --- |

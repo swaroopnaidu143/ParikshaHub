@@ -35,6 +35,12 @@ Added event correlation metadata to durable inbox rows, migration `202612190002_
 
 An isolated project `parikshahub-final` was built at port 8113. All migrations applied and services initially reported healthy. During the scenario attempt PostgreSQL entered crash recovery; runner logins returned 500 and a retry timed out. Current endpoint status was not healthy/reachable at the end of this turn. No old volume or source history was deleted. Earlier 18/18 scenario and 10/10 invariant evidence remains historical for the pre-inbox-migration build; see `docs/FINAL_REPORT.md` for exact latest status and retained local performance evidence.
 
+## Runtime root cause and recovery attempt — December 20, 2026
+
+Docker Desktop VM logs confirm a WSL global OOM at 18:37:49Z, killing a container process (`MainThread`, container cgroup ID recorded in `reports/assessment/recovery-diagnosis.md`). Containerd then recorded `context deadline exceeded`/inactive streams and the Docker API proxy timed out on `/containers/json` and `/images/json`. Host CPU measured 98–100%; available memory varied from 718 MiB to 2.1 GiB. C: had 251.8 GiB free, ruling out host disk exhaustion. PostgreSQL had logged unclean shutdown and automatic recovery, then became ready; the OOM victim cannot be confirmed as PostgreSQL itself.
+
+Docker CLI `ps`, inspect and project stop/kill calls hung after `docker info` returned. Stopped no global Docker/WSL service and did not remove any volumes because that could affect unrelated work. Added Compose memory ceilings (~6 GiB maximum for one full stack) and expanded PostgreSQL readiness to confirm all six owned databases. `docker compose config --quiet` passed; runtime limits remain unverified. Preserved the prior documented 18/18 clean-clone commit on local branch `assessment-strong-baseline` at `3492e313343d2d6a4870254c7b590061e5ecdea7`, leaving current source on `master`. No local URL is currently verified responding.
+
 Inspected `reports/assessment/walkthrough.webm` with frame sampling: 40.92 seconds, architecture, candidate application/admit-card, worker kill/replacement and invariant list are visible. It does not show a published result or queue trace and has no narration. `docs/DEMO_SCRIPT.md` now gives an exact 2:30–3:00 recording sequence. Candidate-hosted video remains a manual submission requirement.
 
 ## Final compliance audit — December 19, 2026

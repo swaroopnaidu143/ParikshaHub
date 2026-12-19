@@ -11,6 +11,7 @@ This report records the latest-source verification attempt. It distinguishes com
 | `npm.cmd test` (outside workspace sandbox after sandbox parent-directory denial) | PASS, 5 files and 13 tests, 0 failures, 16.68 seconds. |
 | `node simulators/scanning-hub.mjs --help` | PASS, printed CLI syntax. This does not verify an upload against the live API. |
 | `node scripts/openapi.mjs` | PASS, regenerated OpenAPI after adding inbox inspection routes. |
+| `docker compose ... config --quiet` after resource-limit changes | PASS, Compose configuration parses with the new service memory ceilings and six-database PostgreSQL readiness query. |
 | Video metadata and sampled frames | PASS: 40.92 sec, 800×450, 25 fps, no audio. Shows architecture, application/admit card, live card worker instance replacement, and invariant list. No published result or event trace is visible. |
 
 ## Failed or incomplete checks
@@ -25,6 +26,12 @@ This report records the latest-source verification attempt. It distinguishes com
 | Latest-image Playwright workflows | Not run. Earlier three Playwright flows remain historical. |
 | Latest-image end-to-end correlation check | Not completed; latest built image includes inbox metadata, but runner did not reach its trace-verification stage. |
 | Fresh load test | Not run; prior load measurements retained because lookup/scoring logic was not changed. |
+
+## Runtime root cause established
+
+Docker Desktop WSL VM logs identify the root cause of the runtime outage. At 18:37:41Z, `wsl-bootstrap` invoked the OOM killer; at 18:37:49Z the kernel logged `global_oom` and killed PID 30938 (`MainThread`) in container cgroup `aacd52d99eff...`. Docker containerd then logged event `context deadline exceeded` and inactive streams. Docker Desktop's API proxy timed out on `/containers/json` and `/images/json`. Windows host CPU measured 98–100%, available physical memory ranged from 718 MiB to 2.1 GiB, and C: had 251.8 GiB free. PostgreSQL logs show an unclean shutdown, automatic recovery, successful checkpoint and `ready to accept connections`; error 57P03 explains the concurrent application login failures. The OOM victim is not conclusively mapped to PostgreSQL, so we do not claim Postgres was directly killed by the kernel. Full details: `reports/assessment/recovery-diagnosis.md`.
+
+Docker `info` remained responsive, but `ps`, inspect, Compose stop and direct stop/kill calls for the failed test stack hung. Thus redundant test containers could not be confirmed stopped. No WSL/Docker Desktop restart was initiated because that could interrupt unrelated projects. Host disk capacity was checked; Docker's internal filesystem space remains unverified.
 
 ## Historical evidence retained
 
