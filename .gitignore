@@ -10,3 +10,4 @@ coverage/
 *.log
 walkthrough-fixture.json
 tmp/pdfs/
+tmp/assessment-clone/

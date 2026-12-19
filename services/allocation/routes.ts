@@ -1,3 +1,6 @@
+import { pipeline } from 'node:stream/promises';
+import { getObject } from '../../packages/data/objects.js';
+import { cardArtifact, queuePhoto, registerCardJobs } from './card-jobs.js';
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import { z } from 'zod';
@@ -25,7 +28,7 @@ export async function seedSlots() {
   });
 }
 
-async function allocate(tx: Tx, requestId: string, cause?: Event) {
+async function allocate(tx: Tx, requestId: string, cause?: Event, affected?: Set<string>) {
   const [slots, eligible, active, features] = await Promise.all([
     tx.slot.findMany({ where: { closed: false } }),
     all<Applicant>(tx, 'eligible'),
@@ -41,7 +44,7 @@ async function allocate(tx: Tx, requestId: string, cause?: Event) {
   const hasSeat = new Set(active.map(item => item.candidateId));
   const metadata = new Map(features.map(row => [row.id, row.data]));
   const slotMap = new Map(slots.map(slot => [slot.id, slot]));
-  const plan = planSeats(eligible.filter(row => !hasSeat.has(row.id)).map(row => row.data), slots.map(slot => ({
+  const plan = planSeats(eligible.filter(row => !hasSeat.has(row.id) && (!affected || affected.has(row.id))).map(row => row.data), slots.map(slot => ({
     ...slot, features: metadata.get(slot.id) ?? [], occupied: bySlot.get(slot.id) ?? [],
   })));
   for (const allocation of plan) {
@@ -59,6 +62,12 @@ async function allocate(tx: Tx, requestId: string, cause?: Event) {
       cardVersion: (previous?.cardVersion ?? 0) + 1,
     } });
     await tx.record.deleteMany({ where: { namespace: 'waitlist', id: candidate.candidateId } });
+    if (affected) {
+      await emit(tx, 'CandidateRelocated', row.candidateId, row.cardVersion, requestId,
+        { candidateId: row.candidateId, revision: row.cardVersion, reason: 'Examination centre changed' }, cause);
+      const batch = randomUUID();
+      await insert(tx, 'card-job', batch, { batch, credentials: [row.id], cursor: 0, written: [], priority: 10 });
+    }
     await emit(tx, 'SeatAllocated', row.candidateId, row.cardVersion * 2 - 1, requestId, {
       candidateId: row.candidateId, dob: candidate.dob, slotId: row.slotId, centre: slot.centre,
       shift: slot.shift, number: row.number, credential: row.id, cardVersion: row.cardVersion,
@@ -74,11 +83,13 @@ export async function handleAllocation(tx: Tx, event: Event) {
     await save(tx, 'allocation-job', event.aggregateId, { status: 'complete', ...result });
     return;
   }
+  if (event.eventType === 'CandidatePhotoUpdated') return queuePhoto(tx, event);
   const data = applicant.parse(event.payload);
   if (!await get(tx, 'eligible', data.candidateId)) await insert(tx, 'eligible', data.candidateId, data);
 }
 
 export function registerAllocation(app: Express) {
+  registerCardJobs(app);
   app.get('/slots', async (req, res) => {
     actor(req, 'board', 'candidate', 'scanner');
     res.json(await db.slot.findMany({ where: { closed: false }, orderBy: { id: 'asc' } }));
@@ -127,7 +138,7 @@ export function registerAllocation(app: Express) {
         await emit(tx, 'AdmitCardRevoked', seat.candidateId, seat.cardVersion * 2, correlation(req),
           { candidateId: seat.candidateId, credential: seat.id }, cause);
       }
-      return { revoked: old.length, ...await allocate(tx, correlation(req), cause) };
+      return { revoked: old.length, ...await allocate(tx, correlation(req), cause, new Set(old.map(seat => seat.candidateId))) };
     });
     res.json(result);
   });
@@ -141,12 +152,18 @@ export function registerAllocation(app: Express) {
     }
     res.json({ status: 'active', ...payloads.SeatAllocated.omit({ dob: true }).parse({
       ...row, credential: row.id, centre: row.slot.centre, shift: row.slot.shift,
-    }) });
+    }), verificationCredential: (await cardArtifact(row.id))?.verificationCredential ?? row.id });
   });
   app.get('/cards/me/pdf', async (req, res) => {
     const { id } = actor(req, 'candidate');
     const row = await db.seat.findFirst({ where: { candidateId: id, active: true }, include: { slot: true } });
     if (!row) throw new HttpError(404, 'No active admit card');
+    const artifact = await cardArtifact(row.id);
+    if (artifact) {
+      res.attachment('admit-card-v' + row.cardVersion + '.pdf');
+      await pipeline(await getObject(artifact.key), res);
+      return;
+    }
     const pdf = await renderAdmitCard({
       candidateId: id, credential: row.id, centre: row.slot.centre, district: row.slot.district,
       shift: row.slot.shift, seat: row.number, revision: row.cardVersion,
@@ -155,8 +172,12 @@ export function registerAllocation(app: Express) {
   });
   app.get('/cards/verify/:credential', async (req, res) => {
     const credential = z.uuid().parse(req.params.credential);
-    const row = await db.seat.findUnique({ where: { id: credential }, include: { slot: true } });
-    if (!row?.active || row.slot.closed) throw new HttpError(404, 'Admit card is invalid');
+    const pointer = await get<{ credential: string }>(db, 'card-verification', credential);
+    const row = await db.seat.findUnique({ where: { id: pointer?.data.credential ?? credential }, include: { slot: true } });
+    const artifact = row && await cardArtifact(row.id);
+    if (!row?.active || row.slot.closed || (artifact?.verificationCredential ?? row.id) !== credential) {
+      throw new HttpError(404, 'Admit card is invalid');
+    }
     res.json({ valid: true, centre: row.slot.centre, shift: row.slot.shift, number: row.number, version: row.cardVersion });
   });
   app.get('/eligibility/:candidateId', async (req, res) => {

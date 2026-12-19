@@ -16,7 +16,7 @@ const suffix = randomUUID().slice(0, 8);
 const email = 'workflow-' + suffix + '@demo.pariksha.test';
 const [candidate, outsider] = await Promise.all([register(email), register('outsider-' + suffix + '@demo.pariksha.test')]);
 const id = candidate.user.id;
-const image = { mime: 'image/png', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7rcAAAAASUVORK5CYII=' };
+const image = { mime: 'image/png', data: 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=' };
 await post('application/applications', candidate.token, { dob: '1998-05-17', preferences: ['Test-' + suffix, 'North', 'South'], requirements: ['accessible'] }, 201);
 await post('application/photos', candidate.token, image, 201);
 await get('application/photos/' + id, candidate.token);
@@ -85,7 +85,11 @@ const after = await get('allocation/cards/me', candidate.token);
 assert.equal(after.status, 'active');
 assert.equal(after.cardVersion, before.cardVersion + 1);
 await get('allocation/cards/verify/' + before.credential, undefined, 404);
-assert.equal((await get('allocation/cards/verify/' + after.credential)).valid, true);
+await eventually(async () => {
+  const card = await get('allocation/cards/me', candidate.token);
+  try { return await get('allocation/cards/verify/' + (card.verificationCredential ?? card.credential)); }
+  catch (error) { if (error.actual === 404) return null; throw error; }
+}, verification => verification?.valid, 'replacement verification');
 const cardPdf = Buffer.from(await get('allocation/cards/me/pdf', candidate.token));
 assert.equal(cardPdf.subarray(0, 5).toString(), '%PDF-');
 await get('allocation/cards/me/pdf', outsider.token, 404);

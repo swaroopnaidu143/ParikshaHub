@@ -7,10 +7,11 @@ import { db, transact, type Tx } from '../data/store.js';
 const exchange = 'domain.events.v1';
 const retryDelays = [1_000, 4_000, 16_000, 64_000, 256_000];
 const subscriptions = {
-  allocation: ['PaymentConfirmed', 'FeeWaiverApproved', 'AllocationRequested'],
+  allocation: ['PaymentConfirmed', 'FeeWaiverApproved', 'AllocationRequested', 'CandidatePhotoUpdated'],
+  'legacy-photo': ['CandidatePhotoUpdated'],
   examination: ['SeatAllocated', 'AdmitCardRevoked'],
   results: ['ResultSnapshotPrepared'],
-  notifications: ['ResultPublished', 'ResultRevisionPublished'],
+  notifications: ['ResultPublished', 'ResultRevisionPublished', 'CandidateRelocated', 'SheetQuarantined'],
 } as const satisfies Record<string, readonly EventType[]>;
 
 type Consumer = keyof typeof subscriptions;
@@ -57,6 +58,7 @@ export async function openBroker(consumer?: Consumer, handle?: HandleEvent) {
     await publishing.assertQueue(queue, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
     await publishing.assertQueue(queue + '.dead', { durable: true, arguments: { 'x-queue-type': 'quorum' } });
     for (const key of keys) await publishing.bindQueue(queue, exchange, key);
+    if (queue === 'allocation') await publishing.bindQueue(queue, exchange, 'CandidatePhotoUpdated.v2');
     for (const [index, delay] of retryDelays.entries()) {
       await publishing.assertQueue(queue + '.retry.' + index, {
         durable: true, messageTtl: delay, deadLetterExchange: '', deadLetterRoutingKey: queue,
@@ -117,7 +119,7 @@ export async function openBroker(consumer?: Consumer, handle?: HandleEvent) {
           const row = rows[0];
           if (!row) return false;
           const event = parseEvent(row.envelope);
-          await confirm(publishing, exchange, event.eventType, Buffer.from(JSON.stringify(event)), event);
+          await confirm(publishing, exchange, event.eventType + (event.schemaVersion === 2 ? '.v2' : ''), Buffer.from(JSON.stringify(event)), event);
           await tx.outbox.update({ where: { id: row.id }, data: { publishedAt: new Date() } });
           return true;
         });

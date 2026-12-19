@@ -6,7 +6,8 @@ export type UserRole = typeof roles[number];
 export type Actor = { id: string; role: UserRole };
 
 export const config = z.object({
-  ROLE: z.enum([...serviceNames, 'allocation-worker', 'notification-worker', 'gateway']),
+  ROLE: z.enum([...serviceNames, 'allocation-worker', 'notification-worker', 'admit-card-worker', 'scoring-worker', 'gateway']),
+  ASSESSMENT_MODE: z.stringbool().default(false),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url().optional(),
   AMQP_URL: z.url(),

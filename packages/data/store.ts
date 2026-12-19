@@ -39,9 +39,9 @@ export async function databaseTime(tx: Tx) {
 }
 
 export async function emit<T extends EventType>(tx: Tx, eventType: T, aggregateId: string,
-  aggregateVersion: number, correlationId: string, payload: Payload<T>, cause?: Event) {
+  aggregateVersion: number, correlationId: string, payload: Payload<T>, cause?: Event, schemaVersion: 1 | 2 = 1) {
   const event = parseEvent({
-    eventId: randomUUID(), eventType, schemaVersion: 1, occurredAt: new Date().toISOString(),
+    eventId: randomUUID(), eventType, schemaVersion, occurredAt: new Date().toISOString(),
     producer: config.ROLE, aggregateId, aggregateVersion, correlationId, causationId: cause?.eventId ?? null, payload,
   });
   await tx.outbox.create({ data: { id: event.eventId, envelope: event as Prisma.InputJsonValue } });

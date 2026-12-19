@@ -13,6 +13,18 @@ type Delivery = {
 const status = z.object({ status: z.enum(['success', 'failure', 'pending']), acknowledgementId: z.uuid().optional() });
 
 export async function handleNotifications(tx: Tx, event: Event) {
+  if (event.eventType === 'SheetQuarantined') {
+    const data = payloads.SheetQuarantined.parse(event.payload);
+    await save(tx, 'review-alert', data.sheetId, data);
+    return;
+  }
+  if (event.eventType === 'CandidateRelocated') {
+    const { candidateId, revision, reason } = payloads.CandidateRelocated.parse(event.payload);
+    await save(tx, 'delivery', 'relocation:' + revision + ':' + candidateId, {
+      target: candidateId, revision, reason, channel: 'sms', status: 'queued', attempts: 0, nextAt: 0, correlationId: event.correlationId,
+    });
+    return;
+  }
   const { revision, candidates, reason } = payloads.ResultPublished.parse(event.payload);
   const rows: Delivery[] = [...new Set(candidates)].map(target => ({
     target, revision, status: 'queued', channel: 'sms', correlationId: event.correlationId, attempts: 0, nextAt: 0, reason,
@@ -90,6 +102,10 @@ export function registerNotifications(app: Express) {
     const user = actor(req, 'candidate');
     const rows = await all<Delivery>(db, 'delivery');
     res.json(rows.map(row => row.data).filter(row => row.target === user.id));
+  });
+  app.get('/review-alerts', async (req, res) => {
+    actor(req, 'reviewer', 'board');
+    res.json((await all(db, 'review-alert')).map(row => row.data));
   });
   app.get('/departments', async (req, res) => {
     actor(req, 'department', 'board');

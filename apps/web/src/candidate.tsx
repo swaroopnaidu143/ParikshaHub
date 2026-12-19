@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { api, image } from './api';
 
 type Application = { candidateId: string; fee: string; preferences: string[]; dob: string; requirements: string[]; waiverRequested: boolean };
-type Card = { status: string; centre?: string; shift?: string; number?: number; credential?: string; cardVersion?: number };
-type Result = { release: { revision: number; reason: string }; result: { rank: number; normalCents: number; wrong: number; selection: string | null } | null };
+type Card = { status: string; centre?: string; shift?: string; number?: number; credential?: string; verificationCredential?: string; cardVersion?: number };
+type Result = { release: { revision: number; reason: string }; result: { rank: number; normalCents: number; wrong: number; selection: string | null; explanation?: { priorRevision: number; rawDeltaQuarters: number; normalisedDeltaCents: number; rankDelta: number; questionChanges: { question: number; before: number; after: number }[] } } | null };
 const districts = ['North', 'Central', 'South'];
 
 export function Candidate({ token }: { token: string }) {
@@ -86,8 +86,8 @@ export function Candidate({ token }: { token: string }) {
           <h2>Admit card</h2>
           {card.data?.status === 'active' ? <>
             <dl><dt>Centre</dt><dd>{card.data.centre}</dd><dt>Shift</dt><dd>{card.data.shift}</dd><dt>Seat</dt><dd>{card.data.number}</dd></dl>
-            <img className="qr" width="120" height="120" src={'/credential-code/card/' + card.data.credential} alt="Admit card verification QR code" />
-            <Link to={'/verify/card/' + card.data.credential}>Verify admit card</Link>
+            <img className="qr" width="120" height="120" src={'/credential-code/card/' + (card.data.verificationCredential ?? card.data.credential)} alt="Admit card verification QR code" />
+            <Link to={'/verify/card/' + (card.data.verificationCredential ?? card.data.credential)}>Verify admit card</Link>
             <button className="secondary print" disabled={download.isPending} onClick={() => download.mutate()}>Download PDF</button>
             {download.error && <p role="alert" className="error">{download.error.message}</p>}
           </> : <p>{card.data?.status === 'waitlisted' ? 'Waitlisted. There is currently no compatible seat in your preferred districts.' : card.error ? card.error.message : 'Your examination assignment is pending.'}</p>}
@@ -99,6 +99,12 @@ export function Candidate({ token }: { token: string }) {
             {current.result ? <>
               <dl><dt>Normalised marks</dt><dd>{(current.result.normalCents / 100).toFixed(2)}</dd><dt>Merit rank</dt><dd>{current.result.rank}</dd>
                 <dt>Wrong answers</dt><dd>{current.result.wrong}</dd></dl>
+              {current.result.explanation && <details>
+                <summary>Changes since revision {current.result.explanation.priorRevision}</summary>
+                <p>Raw score change {current.result.explanation.rawDeltaQuarters / 4}. Normalised score change {(current.result.explanation.normalisedDeltaCents / 100).toFixed(2)}.</p>
+                {current.result.explanation.questionChanges.map(change =>
+                  <p key={change.question}>Question {change.question}: {change.before / 4} to {change.after / 4} marks</p>)}
+              </details>}
               {current.result.selection && <>
                 <img className="qr" width="120" height="120" src={'/credential-code/selection/' + current.result.selection} alt="Selection verification QR code" />
                 <Link to={'/verify/selection/' + current.result.selection}>Verify selection</Link>

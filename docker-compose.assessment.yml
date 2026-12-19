@@ -1,0 +1,19 @@
+services:
+  gateway:
+    environment:
+      ASSESSMENT_MODE: "true"
+  application:
+    environment:
+      ASSESSMENT_MODE: "true"
+  allocation:
+    environment:
+      ASSESSMENT_MODE: "true"
+  examination:
+    environment:
+      ASSESSMENT_MODE: "true"
+  results:
+    environment:
+      ASSESSMENT_MODE: "true"
+  simulator:
+    environment:
+      ASSESSMENT_MODE: "true"

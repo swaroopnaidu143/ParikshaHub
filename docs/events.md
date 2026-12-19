@@ -19,3 +19,14 @@ Persistent messages require publisher confirms. A producer retains confirmed eve
 Board users can inspect event metadata at `GET /api/{service}/events` and replay a retained event with `POST /api/{service}/events/replay/{id}`. Replay preserves the original envelope and event identity. Already committed inbox entries skip duplicate business effects. A failed producer progress update can republish a confirmed event after restart.
 
 The notification worker uses stable channel identities and receipt reconciliation. A confirmed SMS failure triggers immediate fallback. A silent drop triggers fallback after three pending outcomes. WhatsApp and department delivery retry with backoff. Exhausted deliveries remain visible for a board operator to requeue without changing provider identity. The local provider simulates terminal delivery receipts. Its department endpoint verifies an HMAC over the stable operation key, revision and reason. It persists and returns the same acknowledgement UUID after a successful dispatch.
+
+## Assessment event evolution
+
+| Event | Routing | Effects |
+| --- | --- | --- |
+| CandidatePhotoUpdated V1 | CandidatePhotoUpdated | Legacy photo consumer records the V1 receipt. Allocation updates the photo version and queues urgent regeneration where an active seat exists. |
+| CandidatePhotoUpdated V2 | CandidatePhotoUpdated.v2 | Allocation validates the additive content revision and normalises it into the same guarded projection. The legacy queue receives V1 only. |
+| CandidateRelocated V1 | CandidateRelocated | Notifications creates one candidate delivery keyed by relocation version and applicant. |
+| SheetQuarantined V1 | SheetQuarantined | Notifications records a reviewer alert keyed by the quarantined sheet identity. |
+
+The assessment uses separate distinct event envelopes to exercise both schemas. A consumer inbox prevents repeat application of the same envelope. The allocation consumer also checks the candidate's aggregate version so older photo events cannot replace a newer image. Card and scoring jobs use durable SQL records rather than a second broker delivery protocol. The result merit view is derived from persisted immutable result snapshots and can be deleted in the isolated assessment and rebuilt without altering historical selection identifiers.

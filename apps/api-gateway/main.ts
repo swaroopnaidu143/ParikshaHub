@@ -1,3 +1,5 @@
+import { scoreNext } from '../../services/examination/scoring-jobs.js';
+import { buildNextCard } from '../../services/allocation/card-jobs.js';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as pause } from 'node:timers/promises';
 import { createClient } from 'redis';
@@ -5,7 +7,7 @@ import { z } from 'zod';
 import { actor, createHttp, errorHandler, HttpError } from '../../packages/config/http.js';
 import { config, log } from '../../packages/config/runtime.js';
 import { prepareObjects } from '../../packages/data/objects.js';
-import { db } from '../../packages/data/store.js';
+import { db, save } from '../../packages/data/store.js';
 import { auditEvents, openBroker } from '../../packages/event-bus/broker.js';
 import { reconcileNextCharge, registerApplication } from '../../services/application/routes.js';
 import { registerAuth, seedAccounts } from '../../services/application/auth.js';
@@ -82,6 +84,13 @@ if (config.ROLE === 'gateway') {
       registerAllocation(app);
       broker = await openBroker();
       break;
+    case 'admit-card-worker':
+      broker = await openBroker('legacy-photo', async (tx, event) => {
+        if (event.schemaVersion !== 1) throw new Error('Legacy consumer only supports version 1');
+        await save(tx, 'legacy-photo-receipt', event.eventId, { candidateId: event.aggregateId, schemaVersion: 1 });
+      });
+      background = loop(buildNextCard, 150);
+      break;
     case 'allocation-worker':
       broker = await openBroker('allocation', handleAllocation);
       break;
@@ -89,6 +98,9 @@ if (config.ROLE === 'gateway') {
       registerExamination(app);
       broker = await openBroker('examination', handleExamination);
       background = loop(reconcileNextRefund, 500);
+      break;
+    case 'scoring-worker':
+      background = loop(scoreNext, 150);
       break;
     case 'results':
       registerResults(app);
@@ -117,7 +129,7 @@ if (broker) {
     });
     res.json({ ...(await auditEvents()), entries: rows.map(row => ({
       id: row.id, publishedAt: row.publishedAt,
-      type: z.object({ eventType: z.string() }).parse(row.envelope).eventType,
+      ...z.object({ eventType: z.string(), schemaVersion: z.number(), aggregateId: z.string() }).transform(event => ({ type: event.eventType, schemaVersion: event.schemaVersion, aggregateId: event.aggregateId })).parse(row.envelope),
     })) });
   });
   app.post('/events/replay/:id', async (req, res) => {

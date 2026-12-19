@@ -11,7 +11,7 @@ type Card = {
   revision: number;
 };
 
-export async function renderAdmitCard(card: Card, origin: string) {
+export async function renderAdmitCard(card: Card, origin: string, portrait?: Buffer) {
   const pdf = await PDFDocument.create();
   pdf.setTitle('ParikshaHub Examination Admit Card');
   pdf.setAuthor('Saptagiri State Recruitment Board');
@@ -72,6 +72,11 @@ export async function renderAdmitCard(card: Card, origin: string) {
   page.drawText('A centre change can revoke a downloaded copy.', {
     x: 210, y: codeY + 60, size: 11, font: regular, color: muted,
   });
+  if (portrait) {
+    const photo = portrait[0] === 0xff ? await pdf.embedJpg(portrait) : await pdf.embedPng(portrait);
+    const dimensions = photo.scaleToFit(108, 120);
+    page.drawImage(photo, { x: 42, y: codeY - dimensions.height - 18, ...dimensions });
+  }
   page.drawText('ParikshaHub', { x: left, y: 52, size: 10, font: bold, color: muted });
   return Buffer.from(await pdf.save());
 }

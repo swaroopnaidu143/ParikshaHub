@@ -15,6 +15,14 @@ export function rawScore(answers: (string | null)[], key: Question[]) {
   return { rawQuarters, wrong };
 }
 
+export function questionQuarters(answers: (string | null)[], key: Question[]) {
+  return key.map((question, index) => {
+    const answer = answers[index];
+    if (question.dropped || (answer && question.accepted.includes(answer))) return 4;
+    return answer ? -1 : 0;
+  });
+}
+
 export function population(values: number[]) {
   let mean = 0;
   let m2 = 0;

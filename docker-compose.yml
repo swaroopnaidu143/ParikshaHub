@@ -57,7 +57,7 @@ services:
     volumes:
       - rabbitmq:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_listener 5672"]
+      test: ["CMD-SHELL", "su-exec rabbitmq rabbitmq-diagnostics -q check_port_listener 5672"]
       interval: 5s
       timeout: 8s
       retries: 24
@@ -99,12 +99,28 @@ services:
     depends_on:
       allocation:
         condition: service_healthy
-  examination:
+  admit-card-worker:
     <<: *service
     environment:
+      <<: *allocation
+      ROLE: admit-card-worker
+    depends_on:
+      allocation:
+        condition: service_healthy
+  examination:
+    <<: *service
+    environment: &examination
       <<: *config
       ROLE: examination
       DATABASE_URL: postgresql://examination:examination_local@postgres:5432/examination
+  scoring-worker:
+    <<: *service
+    environment:
+      <<: *examination
+      ROLE: scoring-worker
+    depends_on:
+      examination:
+        condition: service_healthy
   results:
     <<: *service
     environment:

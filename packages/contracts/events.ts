@@ -18,6 +18,7 @@ export const mark = z.object({
   candidateId: z.uuid(), dob: z.iso.date(), sheetId: id, imageKey: id,
   keyVersion: z.number().int().positive(), rawQuarters: z.number().int(),
   wrong: z.number().int().nonnegative(), normalCents: z.number().int(),
+  questionQuarters: z.array(z.number().int()).optional(),
 });
 export const snapshot = z.object({
   runId: z.uuid(), keyVersion: z.number().int().positive(), marks: z.array(mark),
@@ -43,6 +44,8 @@ export const payloads = {
   AllocationRequested: z.object({ requestedBy: z.uuid() }),
   SeatAllocated: seat.extend({ dob: z.iso.date() }),
   AdmitCardRevoked: z.object({ candidateId: z.uuid(), credential: z.uuid() }),
+  CandidateRelocated: z.object({ candidateId: z.uuid(), revision: z.number().int().positive(), reason: z.string().min(1) }),
+  SheetQuarantined: z.object({ sheetId: z.uuid(), candidateId: z.uuid() }),
   CentreCancelled: z.object({ centre: id }),
   AttendanceRecorded: z.object({ candidateId: z.uuid(), present: z.boolean() }),
   SheetUploaded: z.object({ candidateId: z.uuid(), sheetId: z.uuid(), imageKey: id }),
@@ -62,7 +65,7 @@ export type EventType = keyof typeof payloads;
 export type Payload<T extends EventType> = z.input<typeof payloads[T]>;
 const envelopeSchema = z.object({
   eventId: z.uuid(), eventType: z.enum(Object.keys(payloads) as [EventType, ...EventType[]]),
-  schemaVersion: z.literal(1), occurredAt: dateTime, producer: id, aggregateId: id,
+  schemaVersion: z.union([z.literal(1), z.literal(2)]), occurredAt: dateTime, producer: id, aggregateId: id,
   aggregateVersion: z.number().int().positive(), correlationId: id, causationId: z.uuid().nullable(),
   payload: z.unknown(),
 });
@@ -70,5 +73,11 @@ export type Event = z.infer<typeof envelopeSchema>;
 
 export function parseEvent(data: unknown): Event {
   const event = envelopeSchema.parse(data);
+  if (event.schemaVersion === 2) {
+    if (event.eventType !== 'CandidatePhotoUpdated') throw new Error('Unsupported version 2 event type');
+    const photo = payloads.CandidatePhotoUpdated.extend({ contentRevision: z.number().int().positive() }).parse(event.payload);
+    if (photo.contentRevision !== event.aggregateVersion) throw new Error('Photo revision mismatch');
+    return { ...event, payload: photo };
+  }
   return { ...event, payload: payloads[event.eventType].parse(event.payload) };
 }

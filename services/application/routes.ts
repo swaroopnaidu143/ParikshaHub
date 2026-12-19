@@ -112,12 +112,14 @@ export function registerApplication(app: Express) {
     const bytes = Buffer.from(input.data, 'base64');
     const key = 'photos/' + id + '/' + createHash('sha256').update(bytes).digest('hex');
     await putObject(key, bytes, input.mime);
+    const requestedVersion = config.ASSESSMENT_MODE ? z.enum(['1', '2']).default('2').parse(req.get('x-event-version')) : '1';
     await transact(async tx => {
       await lock(tx, 'photo:' + id);
       const previous = await get<{ key: string }>(tx, 'photo', id);
       if (previous?.data.key === key) return;
       const row = await save(tx, 'photo', id, { key, mime: input.mime });
-      await emit(tx, 'CandidatePhotoUpdated', id, row.version, correlation(req), { candidateId: id, key });
+      const payload = { candidateId: id, key, ...(requestedVersion === '2' ? { contentRevision: row.version } : {}) };
+      await emit(tx, 'CandidatePhotoUpdated', id, row.version, correlation(req), payload, undefined, Number(requestedVersion) as 1 | 2);
     });
     res.status(201).json({ uploaded: true });
   });

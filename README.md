@@ -45,12 +45,30 @@ Set `WALKTHROUGH_FIXTURE` to a local JSON path when running the live scenario an
 
 The scanner supplies source images and machine-read answers. Reviewers resolve unreadable and ambiguous scans. Candidates can download admit cards as PDFs with online verification QR codes.
 
+## Official assessment runner
+
+Use the [isolated Compose procedure](docs/operations.md) before these commands. The normal demonstration does not enable the assessment clock, destructive merit-projection drill or worker kill controls.
+
+```sh
+npm run scenario -- 1
+npm run scenario -- 4
+npm run scenario:all
+npm run invariants:check
+```
+
+The number-specific commands and the aggregate runner save JSON evidence under `reports/assessment` by default and return a nonzero exit code for a failed or partial run. The PowerShell Docker wrapper can drive the same runner without host-installed Node.
+
 ## Documentation
 
 - [Requirements and decisions](docs/REQUIREMENTS.md)
+- [Solution and service ownership](docs/solution.md)
 - [Architecture and scale](docs/ARCHITECTURE.md)
-- [Event catalogue and recovery](docs/EVENTS.md)
-- [OpenAPI contract](docs/openapi.json)
+- [Event catalogue and recovery](docs/events.md)
+- [OpenAPI contract](docs/openapi.yaml)
+- [Operations](docs/operations.md)
+- [Final assessment report](docs/FINAL_REPORT.md)
+- [Demo script](docs/DEMO_SCRIPT.md)
+- [Interview guide](docs/INTERVIEW_GUIDE.md)
 - [Traceability](docs/TRACEABILITY.md)
 - [Progress](docs/PROGRESS.md)
 - [Verification reports and walkthrough](reports/verification/README.md)

@@ -19,7 +19,12 @@
     "start": "node dist/apps/api-gateway/main.js",
     "audit": "node scripts/audit.mjs",
     "scenarios": "node scenarios/run.mjs",
-    "load": "node load-tests/run.mjs"
+    "load": "node load-tests/run.mjs",
+    "scenario": "node scenarios/assessment.mjs",
+    "scenario:all": "node scenarios/assessment.mjs all",
+    "invariants:check": "node scripts/audit.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "lint": "node scripts/lint.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1194.0",
@@ -28,6 +33,7 @@
     "amqplib": "0.10.9",
     "express": "5.1.0",
     "pdf-lib": "1.17.1",
+    "pngjs": "5.0.0",
     "qrcode": "1.5.4",
     "redis": "5.10.0",
     "zod": "4.6.7"

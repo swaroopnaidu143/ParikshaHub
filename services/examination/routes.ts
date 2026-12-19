@@ -4,9 +4,11 @@ import type { Express } from 'express';
 import { z } from 'zod';
 import { actor, correlation, HttpError, internal, provider } from '../../packages/config/http.js';
 import { payloads, type Event } from '../../packages/contracts/events.js';
-import { getObject, imageInput, putObject } from '../../packages/data/objects.js';
+import { getObject, putObject } from '../../packages/data/objects.js';
 import { all, db, emit, get, insert, lock, save, transact, type Tx } from '../../packages/data/store.js';
-import { normaliseCents, population, rawScore, type Question } from './scoring.js';
+import { registerScoring } from './scoring-jobs.js';
+import { registerBatches } from './batches.js';
+import { validScanImage } from './scan-image.js';
 
 const option = z.enum(['A','B','C','D','E']);
 const answersInput = z.array(option.nullable()).min(1).max(150);
@@ -21,7 +23,7 @@ type Roster = z.infer<typeof payloads.SeatAllocated> & { active: boolean; versio
 type Attendance = { present: boolean; revision: number; credential: string };
 type Sheet = {
   id: string; candidateId: string; credential: string; imageKey: string; mime: string;
-  answers: (string | null)[]; state: 'accepted' | 'review' | 'rejected'; reason?: string;
+  answers: (string | null)[]; state: 'accepted' | 'review' | 'rejected' | 'quarantine'; reason?: string;
 };
 type Objection = {
   candidateId: string; keyVersion: number; shift: string; question: number; reason: string;
@@ -106,6 +108,44 @@ async function verifyScoringRun(tx: Tx, id: string) {
   }
 }
 
+const scanInput = z.object({
+  candidateId: z.uuid(), credential: z.uuid(),
+  image: z.object({ mime: z.enum(['image/png', 'image/jpeg']), data: z.base64().min(4).max(10_000_000) }),
+  answers: answersInput, readable: z.boolean(),
+});
+
+async function ingestScan(input: z.infer<typeof scanInput>, requestId: string) {
+    const bytes = Buffer.from(input.image.data, 'base64');
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    const identity = input.credential + ':' + digest;
+    const imageKey = 'sheets/' + input.credential + '/' + digest;
+    const valid = validScanImage(bytes, input.image.mime);
+    await putObject(imageKey, bytes, valid ? input.image.mime : 'application/octet-stream');
+    const result = await transact(async tx => {
+      await lock(tx, 'examination');
+      const previous = await get<{ id: string }>(tx, 'scan-digest', identity);
+      if (previous) return (await get<Sheet>(tx, 'sheet', previous.data.id))?.data;
+      const assignment = await currentRoster(tx, input.candidateId);
+      if (assignment.credential !== input.credential) throw new HttpError(409, 'Assignment has changed');
+      const attendance = (await get<Attendance>(tx, 'attendance', input.candidateId))?.data;
+      const accept = valid && input.readable && attendance?.credential === input.credential && attendance.present &&
+        !await get(tx, 'accepted', input.credential);
+      const sheet: Sheet = {
+        id: randomUUID(), candidateId: input.candidateId, credential: input.credential, imageKey,
+        mime: valid ? input.image.mime : 'application/octet-stream', answers: input.answers,
+        state: !valid ? 'quarantine' : accept ? 'accepted' : 'review',
+        ...(!valid ? { reason: 'Invalid image, replacement required' } : attendance?.present === false ? { reason: 'Attendance marks candidate absent' } : {}),
+      };
+      await insert(tx, 'sheet', sheet.id, sheet);
+      if (accept) await insert(tx, 'accepted', input.credential, { sheetId: sheet.id });
+      await insert(tx, 'scan-digest', identity, { id: sheet.id });
+      await emit(tx, 'SheetUploaded', sheet.id, 1, requestId, { candidateId: input.candidateId, sheetId: sheet.id, imageKey });
+      if (!valid) await emit(tx, 'SheetQuarantined', sheet.id, 1, requestId, { sheetId: sheet.id, candidateId: input.candidateId });
+      return sheet;
+    });
+  return result;
+}
+
 export function registerExamination(app: Express) {
   app.put('/attendance/:candidateId', async (req, res) => {
     actor(req, 'scanner', 'board');
@@ -117,8 +157,12 @@ export function registerExamination(app: Express) {
       if (assigned.credential !== input.credential) throw new HttpError(409, 'Assignment has changed');
       const existing = await get<Attendance>(tx, 'attendance', candidateId);
       if (existing?.data.credential === input.credential && existing.data.revision >= input.revision) return existing.data;
-      if (!input.present && await get(tx, 'accepted', input.credential)) {
-        throw new HttpError(409, 'Accepted sheet conflicts with an absence record');
+      if (!input.present) {
+        const accepted = await get<{ sheetId: string }>(tx, 'accepted', input.credential);
+        const sheet = accepted && await get<Sheet>(tx, 'sheet', accepted.data.sheetId);
+        if (sheet?.data.state === 'accepted') {
+          await save(tx, 'sheet', sheet.data.id, { ...sheet.data, state: 'review', reason: 'Attendance correction marks candidate absent' });
+        }
       }
       await save(tx, 'attendance', candidateId, input);
       await emit(tx, 'AttendanceRecorded', candidateId, input.revision, correlation(req), { candidateId, present: input.present });
@@ -129,37 +173,12 @@ export function registerExamination(app: Express) {
 
   app.post('/sheets', async (req, res) => {
     actor(req, 'scanner');
-    const input = z.object({ candidateId: z.uuid(), credential: z.uuid(), image: imageInput, answers: answersInput, readable: z.boolean() }).parse(req.body);
-    const bytes = Buffer.from(input.image.data, 'base64');
-    const digest = createHash('sha256').update(bytes).digest('hex');
-    const identity = input.credential + ':' + digest;
-    const imageKey = 'sheets/' + input.credential + '/' + digest;
-    await putObject(imageKey, bytes, input.image.mime);
-    const result = await transact(async tx => {
-      await lock(tx, 'examination');
-      const previous = await get<{ id: string }>(tx, 'scan-digest', identity);
-      if (previous) return (await get<Sheet>(tx, 'sheet', previous.data.id))?.data;
-      const assignment = await currentRoster(tx, input.candidateId);
-      if (assignment.credential !== input.credential) throw new HttpError(409, 'Assignment has changed');
-      const attendance = (await get<Attendance>(tx, 'attendance', input.candidateId))?.data;
-      const accept = input.readable && attendance?.credential === input.credential && attendance.present &&
-        !await get(tx, 'accepted', input.credential);
-      const sheet: Sheet = {
-        id: randomUUID(), candidateId: input.candidateId, credential: input.credential, imageKey,
-        mime: input.image.mime, answers: input.answers, state: accept ? 'accepted' : 'review',
-      };
-      await insert(tx, 'sheet', sheet.id, sheet);
-      if (accept) await insert(tx, 'accepted', input.credential, { sheetId: sheet.id });
-      await insert(tx, 'scan-digest', identity, { id: sheet.id });
-      await emit(tx, 'SheetUploaded', sheet.id, 1, correlation(req), { candidateId: input.candidateId, sheetId: sheet.id, imageKey });
-      return sheet;
-    });
-    res.status(201).json(result);
+    res.status(201).json(await ingestScan(scanInput.parse(req.body), correlation(req)));
   });
-
+  registerBatches(app, scanInput, ingestScan);
   app.get('/review', async (req, res) => {
     actor(req, 'reviewer', 'board');
-    res.json((await all<Sheet>(db, 'sheet')).map(row => row.data).filter(sheet => sheet.state === 'review'));
+    res.json((await all<Sheet>(db, 'sheet')).map(row => row.data).filter(sheet => sheet.state === 'review' || sheet.state === 'quarantine'));
   });
   app.put('/sheets/:sheetId/review', async (req, res) => {
     actor(req, 'reviewer');
@@ -171,16 +190,21 @@ export function registerExamination(app: Express) {
       await lock(tx, 'examination');
       const row = await get<Sheet>(tx, 'sheet', sheetId);
       if (!row) throw new HttpError(404, 'Sheet not found');
-      if (row.data.state !== 'review') throw new HttpError(409, 'Sheet has already been reviewed');
+      if (row.data.state !== 'review' && row.data.state !== 'quarantine') throw new HttpError(409, 'Sheet has already been reviewed');
       const next = { ...row.data, state: input.decision, reason: input.reason, answers: input.answers ?? row.data.answers };
       if (input.decision === 'accepted') {
+        if (row.data.state === 'quarantine') throw new HttpError(409, 'Corrupt sheet requires a replacement');
         const roster = await currentRoster(tx, next.candidateId);
         const attendance = (await get<Attendance>(tx, 'attendance', next.candidateId))?.data;
         if (!attendance?.present || roster.credential !== next.credential || attendance.credential !== next.credential) {
           throw new HttpError(409, 'Matching attendance must confirm that the candidate sat the exam');
         }
         await acceptSheet(tx, next);
-      } else await save(tx, 'sheet', sheetId, next);
+      } else {
+        const accepted = await get<{ sheetId: string }>(tx, 'accepted', next.credential);
+        if (accepted?.data.sheetId === next.id) await tx.record.delete({ where: { namespace_id: { namespace: 'accepted', id: next.credential } } });
+        await save(tx, 'sheet', sheetId, next);
+      }
       return next;
     });
     res.json(sheet);
@@ -297,71 +321,7 @@ export function registerExamination(app: Express) {
     res.json('nextCheck' in result ? await settleRefund(id, result) : result);
   });
 
-  app.post('/score', async (req, res) => {
-    actor(req, 'board');
-    const result = await transact(async tx => {
-      await lock(tx, 'examination');
-      const head = await get<{ version: number }>(tx, 'pointer', 'key');
-      const key = head && (await get<Key>(tx, 'key', String(head.data.version)))?.data;
-      if (!key?.final || !head) throw new HttpError(409, 'A final answer key is required');
-      const keyVersion = head.data.version;
-      if (await get(tx, 'publication-lock', 'active')) throw new HttpError(409, 'A result publication is in progress');
-      const generation = (await get(tx, 'generation', 'inputs'))?.version ?? 0;
-      const roster = (await all<Roster>(tx, 'roster')).filter(row => row.data.active);
-      if (!roster.length) throw new HttpError(409, 'No active roster');
-      const activeCredentials = new Set(roster.map(row => row.data.credential));
-      const pending = (await all<Sheet>(tx, 'sheet')).some(row => row.data.state === 'review' && activeCredentials.has(row.data.credential));
-      if (pending) throw new HttpError(409, 'Required sheets are awaiting review');
-      const unscored = [];
-      const fingerprint = [];
-      for (const { id, data } of roster) {
-        const attendance = (await get<Attendance>(tx, 'attendance', id))?.data;
-        if (!attendance || attendance.credential !== data.credential) throw new HttpError(409, 'Attendance is incomplete');
-        fingerprint.push({ id, credential: data.credential, attendance });
-        if (!attendance.present) continue;
-        const selected = await get<{ sheetId: string }>(tx, 'accepted', data.credential);
-        if (!selected && await get(tx, 'missing', data.credential)) continue;
-        const sheet = selected && (await get<Sheet>(tx, 'sheet', selected.data.sheetId))?.data;
-        const paper = key.papers[data.shift];
-        if (!sheet || sheet.state !== 'accepted') throw new HttpError(409, 'Required sheets are unresolved');
-        if (!paper || paper.length !== sheet.answers.length) throw new HttpError(409, 'Sheet and final key length differ');
-        unscored.push({
-          candidateId: id, dob: data.dob, shift: data.shift, sheetId: sheet.id,
-          imageKey: sheet.imageKey, keyVersion, ...rawScore(sheet.answers, paper),
-        });
-      }
-      const identity = createHash('sha256').update(JSON.stringify({ keyVersion, fingerprint, unscored })).digest('hex');
-      const previous = await get<{ runId: string }>(tx, 'run-digest', identity);
-      if (previous) {
-        await save(tx, 'pointer', 'run', { runId: previous.data.runId, keyVersion, generation });
-        return (await get(tx, 'run', previous.data.runId))?.data;
-      }
-      const overall = population(unscored.map(score => score.rawQuarters));
-      const shiftInputs = new Map<string, number[]>();
-      for (const score of unscored) {
-        const values = shiftInputs.get(score.shift) ?? [];
-        values.push(score.rawQuarters);
-        shiftInputs.set(score.shift, values);
-      }
-      const shifts = new Map([...shiftInputs].map(([shift, values]) => [shift, population(values)]));
-      const runId = randomUUID();
-      const marks = unscored.map(({ shift, ...score }) => {
-        const statistics = shifts.get(shift);
-        if (!statistics) throw new Error('Shift statistics missing');
-        return { ...score, normalCents: normaliseCents(score.rawQuarters, statistics, overall) };
-      });
-      const expected = roster.length;
-      const run = { runId, keyVersion, expected, resolved: expected, marks, candidates: roster.map(row => row.id) };
-      await tx.score.createMany({ data: marks.map(({ dob: _dob, ...mark }) => ({ ...mark, runId })) });
-      await insert(tx, 'run', runId, run);
-      await insert(tx, 'normalisation', runId, { overall, shifts: Object.fromEntries(shifts), fingerprint });
-      await insert(tx, 'run-digest', identity, { runId });
-      await save(tx, 'pointer', 'run', { runId, keyVersion, generation });
-      await emit(tx, 'ResultSnapshotPrepared', runId, 1, correlation(req), run);
-      return run;
-    });
-    res.status(201).json(result);
-  });
+  registerScoring(app);
 
   app.get('/internal/final-run/:id', async (req, res) => {
     internal(req);

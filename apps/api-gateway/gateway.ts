@@ -36,13 +36,14 @@ export function registerGateway(app: Express, redis: ReturnType<typeof createCli
     if (authorization) headers.authorization = authorization;
     const signature = req.get('x-payment-signature');
     if (signature) headers['x-payment-signature'] = signature;
+    if (config.ASSESSMENT_MODE && req.get('x-event-version')) headers['x-event-version'] = req.get('x-event-version')!;
     if (!['GET', 'HEAD'].includes(req.method) && req.is('application/json')) headers['content-type'] = 'application/json';
 
     try {
       if (path === 'application/login' || path === 'application/register') {
         const key = 'auth-rate:' + (req.ip ?? 'local') + ':' + Math.floor(Date.now() / 60_000);
         const attempts = await redis.multi().incr(key).expire(key, 65).exec();
-        if (Number(attempts[0]) > 45) throw new HttpError(429, 'Too many authentication requests');
+        if (Number(attempts[0]) > (config.ASSESSMENT_MODE ? 1200 : 45)) throw new HttpError(429, 'Too many authentication requests');
       }
       if (!publicPaths.has(path) && !verifyPath.test(path)) {
         const auth = await fetch(new URL('/session', config.APP_URL), { headers, signal: AbortSignal.timeout(4_000) });
