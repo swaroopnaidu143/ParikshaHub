@@ -1,8 +1,91 @@
 {
   "number": 7,
-  "status": "FAIL",
-  "error": "TimeoutError: The operation was aborted due to timeout",
-  "durationMs": 65012,
-  "fixture": "80c62fbf",
-  "verifiedAt": "2026-12-19T18:12:14.527Z"
+  "status": "PASS",
+  "outcome": {
+    "interruptedAt": 1535,
+    "totalBytes": 3070,
+    "sheetIds": [
+      "af5d8f31-2d17-4043-8c79-0107d091e4f6",
+      "975e1ceb-3dab-43b1-b0d1-a282e55e285f"
+    ],
+    "repeatedBatches": 2,
+    "duplicateEvent": "7390c2a2-53c6-4e27-b95b-ddb7571bdea6",
+    "duplicateConsumer": "examination",
+    "correlationId": "pariksha-final-20261220",
+    "seed": 20261220,
+    "actions": [
+      1,
+      0,
+      2,
+      0,
+      2,
+      3,
+      0,
+      1,
+      3,
+      2,
+      1,
+      3,
+      0,
+      0,
+      0,
+      2
+    ]
+  },
+  "invariants": {
+    "application": {
+      "checks": {
+        "I1_examCharges": true
+      },
+      "confirmed": 2,
+      "ledger": 2
+    },
+    "allocation": {
+      "checks": {
+        "I2": true,
+        "I3": true,
+        "I8_admitCards": true
+      },
+      "active": 8,
+      "eligible": 12,
+      "waitlisted": 4
+    },
+    "examination": {
+      "checks": {
+        "I1_refunds": true,
+        "I4": true,
+        "I5": true
+      },
+      "scores": 0,
+      "refunds": 0,
+      "sheets": 2
+    },
+    "results": {
+      "checks": {
+        "I6": true,
+        "I7": true,
+        "I8_selection": true
+      },
+      "published": 0,
+      "activeSelections": 0
+    },
+    "notifications": {
+      "checks": {
+        "I9": true
+      },
+      "candidateNotifications": 0,
+      "delivered": 0,
+      "inProgress": 0,
+      "failed": 0
+    },
+    "privacy": {
+      "checks": {
+        "I10": true
+      },
+      "resources": 3
+    }
+  },
+  "durationMs": 2657,
+  "fixture": "c13ce66f",
+  "verifiedAt": "2026-12-19T19:12:07.407Z"
 }

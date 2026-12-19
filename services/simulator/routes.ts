@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import { z } from 'zod';
-import { actor, HttpError, internal, sameSecret } from '../../packages/config/http.js';
+import { actor, correlation, HttpError, internal, sameSecret } from '../../packages/config/http.js';
 import { config } from '../../packages/config/runtime.js';
 import { departmentPayload, signDepartment } from '../../packages/contracts/department.js';
 import { all, databaseTime, db, get, insert, lock, save, transact, type Tx } from '../../packages/data/store.js';
@@ -32,7 +32,7 @@ export function registerSimulator(app: Express) {
     if (!config.ASSESSMENT_MODE) throw new HttpError(404, 'Assessment route disabled');
     const { key } = z.object({ key: keySchema }).parse(req.body);
     const upstream = await fetch('http://127.0.0.1:' + config.PORT + '/internal/deliveries', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-internal-token': config.INTERNAL_TOKEN },
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-internal-token': config.INTERNAL_TOKEN, 'x-correlation-id': correlation(req) },
       body: JSON.stringify({ key, channel: 'sms' }), signal: AbortSignal.timeout(5_000),
     });
     res.status(upstream.status).json(await upstream.json());
@@ -168,7 +168,7 @@ export function registerSimulator(app: Express) {
     if (dueAt !== undefined && (!config.ASSESSMENT_MODE || dueAt > now)) throw new HttpError(409, 'Callback is not due');
     const body = { eventId: eventId ?? randomUUID(), key: 'exam:' + candidateId, status, amount: 50000 as const };
     const response = await fetch(new URL('/payment/callback', config.APP_URL), {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-payment-signature': signCallback(body) },
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-payment-signature': signCallback(body), 'x-correlation-id': correlation(req) },
       body: JSON.stringify(body), signal: AbortSignal.timeout(8_000),
     });
     if (response.ok) await save(db, 'callback-delivery', body.eventId, { key: body.key, status, now, dueAt });

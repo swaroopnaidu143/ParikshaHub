@@ -27,6 +27,46 @@ Measured result reads: 2,000/2,000 HTTP 200 at 54.05 requests/s (p95 1,377.09 ms
 
 The final security-pattern scan found no likely key/token formats. package-lock.json, the Prisma schema and migration are present. Source history is preserved; all changes are local and have not been pushed.
 
+## Stable runtime recovery checkpoint — December 20, 2026
+
+**Runtime restored and retained:** Docker Desktop/WSL was restarted after explicit user authorization. Evidence in [recovery diagnosis](../reports/assessment/recovery-diagnosis.md) attributes the outage to a Docker VM global OOM (the killed container process was not confirmed as PostgreSQL), followed by containerd/API proxy timeouts. Five redundant ParikshaHub Compose projects were stopped without removing containers' volumes; unrelated QualityOpsAI and FinGuard projects were left running. A single capped Compose project, `parikshahub-stable`, is healthy on port 8113. Its 15 containers reported healthy, and frontend, `/readyz`, PostgreSQL service databases, RabbitMQ, Redis and MinIO were checked. Candidate demo login succeeded. Do not run `down -v` or remove volumes.
+
+The post-fix local production build, lint and typecheck passed. Against this latest stable deployment, all 18 scenario bodies passed and the end-to-end correlation trace passed. Evidence and fixtures are in [final-verified-2026-12-20](../reports/assessment/final-verified-2026-12-20/). The live invariant audit passed 10/10. The scanner CLI passed both interrupted/resumable duplicate upload and configured failure-injection runs. Correlation fixes in `services/simulator/routes.ts` propagate the incoming ID through payment callbacks and SMS delivery; `services/results/routes.ts` carries it through final-run checks and publication sealing. Existing valid load measurements are retained; no load test was repeated.
+
+**Unfinished at this checkpoint:** live randomized I4 fast-check verification did not reach a property assertion. Vitest setup failed parsing a URL ending in `//api/application/login` despite the runner command setting `BASE_URL`; diagnose the test environment/base URL resolution and then run the actual DB-backed property suite. Do not count this as I4 randomized verification. The current 18 scenario and invariant evidence remains valid for the stable image. Playwright was not rerun against this final image. The existing 40.92-second walkthrough is incomplete for submission; candidate still needs to record the full narrated 2:30–3:00 walkthrough and upload it. Final compliance/final-report/README runtime text still reflects the earlier outage in places and needs a concise factual update after resuming.
+
+**Resume without restarting or reseeding the working deployment:**
+
+```powershell
+Set-Location C:\Users\local-user\ParikshaHub
+docker compose -p parikshahub-stable ps
+curl.exe -fsS http://localhost:8113/readyz
+```
+
+Run the outstanding I4 property verification with deterministic evidence output:
+
+```powershell
+$env:BASE_URL = 'http://localhost:8113'
+$env:I4_FIXTURE = 'reports/assessment/final-verified-2026-12-20/scanning-hub-fixture.json'
+$env:I4_SEED = '20261220'
+npm.cmd run test:live:i4
+```
+
+Then run only the remaining focused checks against the stable stack and save outputs under `reports/assessment/final-verified-2026-12-20/`:
+
+```powershell
+$env:BASE_URL = 'http://localhost:8113'
+$env:EVIDENCE_DIR = 'reports/assessment/final-verified-2026-12-20'
+npm.cmd run test:e2e
+npm.cmd run invariants:check
+npm.cmd run scenario:all
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+```
+
+The full scenario run mutates assessment state; use a separate fresh Compose project with a distinct project name and port if a clean rerun is required, and preserve existing volumes. Do not rerun expensive load tests unless code affecting result reads changes. After verification, update `README.md`, `docs/COMPLIANCE_AUDIT.md`, `docs/FINAL_REPORT.md` and this file; inspect `git status`, commit the verified checkpoint, and leave remote push/video upload for the candidate.
+
 ## Updated traceability and scanner work — December 19, 2026
 
 Added a standalone scanning-hub CLI in `simulators/scanning-hub.mjs` with generated PNG fixtures, resumable chunk upload, duplicate batch replay, corrupt image selection, and deterministic interruption/failure switches. Added a live fast-check I4 suite in `tests/live/i4-ingestion.test.ts`; it generates retry/replay/scoring action sequences and checks canonical sheet and score identity against the real API/DB. The suite exists but was not executed because the latest Compose API became unavailable.

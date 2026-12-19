@@ -1,0 +1,194 @@
+{
+  "status": "PASS",
+  "correlationId": "pariksha-verified-20261220",
+  "services": {
+    "application": 27,
+    "allocation": 23,
+    "examination": 50,
+    "results": 6,
+    "notifications": 50
+  },
+  "events": [
+    {
+      "id": "da771416-d709-44e6-a286-d35448b2e46f",
+      "type": "ApplicationSubmitted",
+      "producer": "application",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": null,
+      "consumedBy": []
+    },
+    {
+      "id": "572a3c34-bb1d-4373-9d4f-0cbd30dde63c",
+      "type": "PaymentConfirmed",
+      "producer": "application",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": null,
+      "consumedBy": []
+    },
+    {
+      "id": "0575377e-6901-4215-aca4-347f2a8300c6",
+      "type": "SeatAllocated",
+      "producer": "allocation",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": "ac4825bd-4ed2-4df3-b87b-6646397cc102",
+      "consumedBy": []
+    },
+    {
+      "id": "5c9381e1-5b56-491d-b2d0-1e8930137546",
+      "type": "SheetUploaded",
+      "producer": "examination",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": null,
+      "consumedBy": [
+        "examination"
+      ]
+    },
+    {
+      "id": "d30f19e9-1846-4734-a24e-0caffd47ec9a",
+      "type": "ResultSnapshotPrepared",
+      "producer": "scoring-worker",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": null,
+      "consumedBy": []
+    },
+    {
+      "id": "6939c0f9-71a4-415a-8113-f7cc85aade28",
+      "type": "ResultRevisionPublished",
+      "producer": "results",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": null,
+      "consumedBy": []
+    },
+    {
+      "id": "5ce8d040-d2ac-47a5-b1ea-aa6e40976e21",
+      "type": "NotificationDelivered",
+      "producer": "notification-worker",
+      "correlationId": "pariksha-verified-20261220",
+      "causationId": null,
+      "consumedBy": []
+    }
+  ],
+  "jobs": [
+    {
+      "kind": "allocation",
+      "id": "ca8f28e6-5222-440c-b382-c1e3b382d6e6",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "allocation",
+      "id": "fecd8de8-e91c-4394-83c7-61629233ef93",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "card",
+      "id": "6af53c8d-c64f-4e4b-bba0-1e669369ede4",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scan",
+      "id": "5b2fdc88-f834-4175-b7ef-3744e8b12ad1",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scan",
+      "id": "5d3c6ed3-77b1-4ffe-a368-c5c25033966b",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scan",
+      "id": "7e402915-62d6-4b63-b817-8a326906658c",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "57890395-1171-41d5-b72c-4ba0dd8c3664",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "9cd89096-1b91-4b0f-806e-f0edbbd4aa80",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "card",
+      "id": "849917a0-7728-4e0c-96b8-454519907883",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "7dfeca66-619b-4d28-81f8-b4dc11565821",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "fc10e438-5456-43de-8657-0730ff920cc4",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "5895a869-c645-4ad8-a09e-4792e5a0e4b4",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "1462b94a-33bb-48cb-9915-2672251c0022",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "011dc00a-0ae0-4390-997d-bd186816822b",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "ce8303d1-ef98-4710-8d09-38f05360ee72",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "bee8de82-073d-405f-b27b-19f9cc9a31b0",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "card",
+      "id": "5e136010-2f6d-4d72-a532-de4e72a7cbcd",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "fbb65210-497b-47da-b225-9067c541ebab",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "e78c9470-62a0-42f1-8f91-5a56923f361e",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    },
+    {
+      "kind": "scoring",
+      "id": "e1713551-2a3a-4f3a-871c-d297bd5189ff",
+      "correlationId": "pariksha-verified-20261220",
+      "status": "complete"
+    }
+  ],
+  "verifiedAt": "2026-12-19T19:24:08.975Z"
+}

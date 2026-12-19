@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "seed": 20261220,
+  "copies": 1,
+  "injected": {
+    "interruptAt": -1,
+    "failEvery": 2,
+    "corruptIndex": -1
+  },
+  "evidence": [
+    {
+      "batchId": "126b3b78-2480-43fa-a1c3-761a2d3c4e08",
+      "bytes": 1536,
+      "interrupted": true,
+      "states": [
+        "accepted"
+      ],
+      "sheetIds": [
+        "60fd19f4-9511-40cd-a77f-62a4f7d4c86f"
+      ]
+    }
+  ],
+  "verifiedAt": "2026-12-19T19:25:26.705Z"
+}

@@ -1,0 +1,6 @@
+{
+  "status": "FAIL",
+  "correlationId": "pariksha-final-20261220",
+  "error": "AssertionError [ERR_ASSERTION]: Missing correlated PaymentConfirmed event from application",
+  "verifiedAt": "2026-12-19T19:13:12.411Z"
+}

@@ -23,9 +23,9 @@ export async function handleResults(tx: Tx, event: Event) {
   await insert(tx, 'snapshot', data.runId, { ...data, marks: rows });
 }
 
-async function verifyRun(runId: string, action?: 'seal' | 'close') {
+async function verifyRun(runId: string, action?: 'seal' | 'close', correlationId?: string) {
   const response = await fetch('http://examination:3000/internal/final-run/' + runId + (action ? '/' + action : ''), { method: action ? 'POST' : 'GET',
-    headers: { 'x-internal-token': config.INTERNAL_TOKEN }, signal: AbortSignal.timeout(4_000),
+    headers: { 'x-internal-token': config.INTERNAL_TOKEN, ...(correlationId ? { 'x-correlation-id': correlationId } : {}) }, signal: AbortSignal.timeout(4_000),
   }).catch(() => { throw new HttpError(503, 'Examination readiness check unavailable'); });
   if (!response.ok) throw new HttpError(response.status === 409 ? 409 : 503, 'Scoring run is not ready for publication');
 }
@@ -53,16 +53,16 @@ async function visible(tx: Tx) {
 export async function publishDue() {
   return transact(async tx => {
     await lock(tx, 'publication');
-    const sealed = (await get<{ runId: string }>(tx, 'seal-release', 'pending'))?.data;
+    const sealed = (await get<{ runId: string; correlationId?: string }>(tx, 'seal-release', 'pending'))?.data;
     if (sealed) {
-      await verifyRun(sealed.runId, 'close');
+      await verifyRun(sealed.runId, 'close', sealed.correlationId);
       await tx.record.delete({ where: { namespace_id: { namespace: 'seal-release', id: 'pending' } } });
       return true;
     }
     const release = (await get<Release>(tx, 'schedule', 'pending'))?.data;
     const now = await resultClock(tx);
     if (!release || Date.parse(release.publishAt) > now.getTime()) return false;
-    await verifyRun(release.runId, 'seal');
+    await verifyRun(release.runId, 'seal', release.correlationId);
     const prepared = (await get<z.infer<typeof snapshot>>(tx, 'snapshot', release.runId))?.data;
     if (!prepared || prepared.resolved !== prepared.expected) throw new HttpError(409, 'Result snapshot is incomplete');
     const revision = String(release.revision);
@@ -100,7 +100,7 @@ export async function publishDue() {
     for (const id of prepared.candidates) affected.add(id);
     const committedAt = await resultClock(tx);
     await insert(tx, 'release', revision, { ...release, publishedAt: committedAt.toISOString() });
-    await insert(tx, 'seal-release', 'pending', { runId: release.runId });
+    await insert(tx, 'seal-release', 'pending', { runId: release.runId, correlationId: release.correlationId });
     await save(tx, 'head', 'published', { revision: release.revision });
     await tx.record.delete({ where: { namespace_id: { namespace: 'schedule', id: 'pending' } } });
     await emit(tx, release.revision === 1 ? 'ResultPublished' : 'ResultRevisionPublished', 'results', release.revision,
@@ -120,14 +120,14 @@ export function registerResults(app: Express) {
       await lock(tx, 'publication');
       const prepared = await get<z.infer<typeof snapshot>>(tx, 'snapshot', input.runId);
       if (!prepared) throw new HttpError(409, 'Scoring snapshot has not arrived');
-      await verifyRun(input.runId);
+      await verifyRun(input.runId, undefined, correlation(req));
       const current = await visible(tx);
       if (current?.runId === input.runId) throw new HttpError(409, 'A correction requires a new scoring run');
       const pending = await get<Release>(tx, 'schedule', 'pending');
       if (pending && pending.data.runId !== input.runId) {
         let stale = false;
         try {
-          await verifyRun(pending.data.runId);
+          await verifyRun(pending.data.runId, undefined, pending.data.correlationId);
         } catch (error) {
           if (error instanceof HttpError && error.status === 409) stale = true;
           else throw error;

@@ -1,0 +1,11 @@
+{
+  "batchId": "126b3b78-2480-43fa-a1c3-761a2d3c4e08",
+  "digest": "a6ff08dd56afb34110c660f77c1ad8ce04bba8f8ca40d0bf99ed31757de18cc0",
+  "length": 1536,
+  "offset": 1536,
+  "complete": false,
+  "correlationId": "scanner-20261220",
+  "fixture": "C:\\Users\\local-user\\ParikshaHub\\reports\\assessment\\final-verified-2026-12-20\\scanning-hub-fixture.json",
+  "seed": 20261220,
+  "verifiedAt": "2026-12-19T19:25:26.644Z"
+}

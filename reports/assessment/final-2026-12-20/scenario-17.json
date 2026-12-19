@@ -1,7 +1,68 @@
 {
   "number": 17,
-  "status": "FAIL",
-  "stage": "runner startup",
-  "error": "AssertionError [ERR_ASSERTION]: POST /api/application/login {\"error\":\"Internal error\",\"correlationId\":\"934f7e42-8134-4505-8ada-3e94e0075c25\"}\n\n500 !== 200\n",
-  "verifiedAt": "2026-12-19T18:04:51.372Z"
+  "status": "PASS",
+  "outcome": {
+    "legacySchema": 1,
+    "newSchema": 2,
+    "legacyCandidate": "ee55e1c0-fe6e-4ef3-a5b2-79174e642b47",
+    "newCandidate": "0f55cecd-3eae-49c5-befc-7bb5b25a16c9",
+    "legacyEvent": "2fc9c7cd-0043-4bf3-b82f-fe150d3675c3",
+    "newEvent": "3daa63b2-ddf6-47d8-83d0-67e4fbadd07e"
+  },
+  "invariants": {
+    "application": {
+      "checks": {
+        "I1_examCharges": true
+      },
+      "confirmed": 2,
+      "ledger": 2
+    },
+    "allocation": {
+      "checks": {
+        "I2": true,
+        "I3": true,
+        "I8_admitCards": true
+      },
+      "active": 8,
+      "eligible": 12,
+      "waitlisted": 4
+    },
+    "examination": {
+      "checks": {
+        "I1_refunds": true,
+        "I4": true,
+        "I5": true
+      },
+      "scores": 64,
+      "refunds": 1,
+      "sheets": 14
+    },
+    "results": {
+      "checks": {
+        "I6": true,
+        "I7": true,
+        "I8_selection": true
+      },
+      "published": 6,
+      "activeSelections": 6
+    },
+    "notifications": {
+      "checks": {
+        "I9": true
+      },
+      "candidateNotifications": 52,
+      "delivered": 52,
+      "inProgress": 0,
+      "failed": 0
+    },
+    "privacy": {
+      "checks": {
+        "I10": true
+      },
+      "resources": 3
+    }
+  },
+  "durationMs": 1117,
+  "fixture": "c13ce66f",
+  "verifiedAt": "2026-12-19T19:13:04.003Z"
 }

@@ -1,0 +1,91 @@
+{
+  "number": 7,
+  "status": "PASS",
+  "outcome": {
+    "interruptedAt": 1535,
+    "totalBytes": 3070,
+    "sheetIds": [
+      "f5b64694-ca06-48c9-aa3b-c4d654734150",
+      "28280cd0-9f16-41b9-9910-fdb17e5dd9aa"
+    ],
+    "repeatedBatches": 2,
+    "duplicateEvent": "f5788c52-4a3c-4ec6-844a-2552e6b01ed2",
+    "duplicateConsumer": "examination",
+    "correlationId": "pariksha-verified-20261220",
+    "seed": 20261220,
+    "actions": [
+      1,
+      0,
+      2,
+      0,
+      2,
+      3,
+      0,
+      1,
+      3,
+      2,
+      1,
+      3,
+      0,
+      0,
+      0,
+      2
+    ]
+  },
+  "invariants": {
+    "application": {
+      "checks": {
+        "I1_examCharges": true
+      },
+      "confirmed": 1,
+      "ledger": 1
+    },
+    "allocation": {
+      "checks": {
+        "I2": true,
+        "I3": true,
+        "I8_admitCards": true
+      },
+      "active": 8,
+      "eligible": 11,
+      "waitlisted": 3
+    },
+    "examination": {
+      "checks": {
+        "I1_refunds": true,
+        "I4": true,
+        "I5": true
+      },
+      "scores": 0,
+      "refunds": 0,
+      "sheets": 2
+    },
+    "results": {
+      "checks": {
+        "I6": true,
+        "I7": true,
+        "I8_selection": true
+      },
+      "published": 0,
+      "activeSelections": 0
+    },
+    "notifications": {
+      "checks": {
+        "I9": true
+      },
+      "candidateNotifications": 0,
+      "delivered": 0,
+      "inProgress": 0,
+      "failed": 0
+    },
+    "privacy": {
+      "checks": {
+        "I10": true
+      },
+      "resources": 3
+    }
+  },
+  "durationMs": 3806,
+  "fixture": "6f9208ec",
+  "verifiedAt": "2026-12-19T19:23:03.003Z"
+}
