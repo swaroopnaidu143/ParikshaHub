@@ -1,0 +1,54 @@
+{
+  "application": {
+    "checks": {
+      "I1_examCharges": true
+    },
+    "confirmed": 2,
+    "ledger": 2
+  },
+  "allocation": {
+    "checks": {
+      "I2": true,
+      "I3": true,
+      "I8_admitCards": true
+    },
+    "active": 1,
+    "eligible": 3,
+    "waitlisted": 2
+  },
+  "examination": {
+    "checks": {
+      "I1_refunds": true,
+      "I4": true,
+      "I5": true
+    },
+    "scores": 2,
+    "refunds": 1,
+    "sheets": 1
+  },
+  "results": {
+    "checks": {
+      "I6": true,
+      "I7": true,
+      "I8_selection": true
+    },
+    "published": 2,
+    "activeSelections": 0
+  },
+  "notifications": {
+    "checks": {
+      "I9": true
+    },
+    "candidateNotifications": 2,
+    "delivered": 2,
+    "inProgress": 0,
+    "failed": 0
+  },
+  "privacy": {
+    "checks": {
+      "I10": true
+    },
+    "existingPrivateResources": 3,
+    "coverage": "owner, other candidate, unauthenticated"
+  }
+}

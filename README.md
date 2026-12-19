@@ -52,4 +52,5 @@ The scanner supplies source images and machine-read answers. Reviewers resolve u
 - [Event catalogue and recovery](docs/EVENTS.md)
 - [OpenAPI contract](docs/openapi.json)
 - [Traceability](docs/TRACEABILITY.md)
-- [Progress and verification](docs/PROGRESS.md)
+- [Progress](docs/PROGRESS.md)
+- [Verification reports and walkthrough](reports/verification/README.md)

@@ -1,0 +1,8 @@
+PASS Application, private photograph and cross-candidate protection
+PASS Committed charge with lost response, conflicting and duplicate callbacks, and concurrent requests
+PASS Background reconciliation without a callback, approved waiver and rejected waiver charge
+PASS Ordered district assignment, capacity and accommodation waitlists, deterministic rerun, relocation and card revocation
+PASS Late-order attendance, duplicate uploads, manual review, one refund and score lineage
+PASS Timed publication and silent SMS fallback with department acknowledgement
+PASS Numbered correction, immutable history and withdrawn selection verification
+Completed live workflow in 34317 ms

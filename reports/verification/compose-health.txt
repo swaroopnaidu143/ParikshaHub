@@ -1,0 +1,15 @@
+SERVICE STATUS
+allocation Up 17 minutes (healthy)
+allocation-worker Up 16 minutes (healthy)
+application Up 17 minutes (healthy)
+examination Up 17 minutes (healthy)
+gateway Up 16 minutes (healthy)
+minio Up 17 minutes
+notification-worker Up 16 minutes (healthy)
+notifications Up 17 minutes (healthy)
+postgres Up 17 minutes (healthy)
+rabbitmq Up 17 minutes (healthy)
+redis Up 17 minutes (healthy)
+results Up 17 minutes (healthy)
+simulator Up 17 minutes (healthy)
+Cross-service database CONNECT grants: 0
