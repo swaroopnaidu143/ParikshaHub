@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client"
+  output = "../generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Record {
+  namespace String
+  id        String
+  version   Int
+  data      Json
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([namespace, id])
+}
+
+model Outbox {
+  id          String    @id @db.Uuid
+  sequence    BigInt    @unique @default(autoincrement())
+  envelope    Json
+  publishedAt DateTime? @db.Timestamptz(3)
+
+  @@index([publishedAt, sequence])
+}
+
+model Inbox {
+  consumer    String
+  eventId     String   @db.Uuid
+  processedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([consumer, eventId])
+}
+
+model Seat {
+  id          String   @id @db.Uuid
+  candidateId String
+  slotId      String
+  number      Int
+  active      Boolean  @default(true)
+  cardVersion Int
+  assignedAt  DateTime @default(now()) @db.Timestamptz(3)
+  slot        Slot     @relation(fields: [slotId], references: [id])
+}
+
+model Slot {
+  id       String @id
+  district String
+  centre   String
+  shift    String
+  capacity Int
+  closed   Boolean @default(false)
+  seats    Seat[]
+
+  @@unique([centre, shift])
+}
+
+model Score {
+  candidateId String
+  runId       String
+  sheetId     String
+  imageKey    String
+  keyVersion  Int
+  rawQuarters Int
+  wrong       Int
+  normalCents Int
+
+  @@id([candidateId, runId])
+  @@unique([sheetId, runId])
+}

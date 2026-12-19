@@ -1,0 +1,13 @@
+.git
+node_modules
+**/node_modules
+.npm-cache
+generated
+**/dist
+.env
+test-results
+.playwright-browsers
+reports
+walkthrough-fixture.json
+tmp/pdfs
+playwright-report

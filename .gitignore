@@ -1,0 +1,12 @@
+node_modules/
+generated/
+dist/
+.env
+.npm-cache/
+playwright-report/
+.playwright-browsers/
+test-results/
+coverage/
+*.log
+walkthrough-fixture.json
+tmp/pdfs/

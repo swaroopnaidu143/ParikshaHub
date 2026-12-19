@@ -1,0 +1,21 @@
+# Event catalogue
+
+The schema-version-1 envelope contains an event UUID, event type, producer, occurrence time, aggregate ID and version, correlation ID, optional causation ID and validated payload. Runtime definitions live in [the event contract](../packages/contracts/events.ts).
+
+| Producer | Event types | Consumer queue |
+| --- | --- | --- |
+| Application | ApplicationSubmitted, CandidatePhotoUpdated, PaymentInitiated | Retained history |
+| Application | PaymentConfirmed, FeeWaiverApproved | allocation |
+| Allocation | AllocationRequested | allocation |
+| Allocation and its worker | SeatAllocated, AdmitCardRevoked | examination |
+| Allocation | CentreCancelled | Retained history |
+| Examination | AttendanceRecorded, SheetUploaded, AnswerKeyPublished, ObjectionSubmitted, RefundCompleted | Retained history |
+| Examination | ResultSnapshotPrepared | results |
+| Results | ResultPublished, ResultRevisionPublished | notifications |
+| Notification worker | NotificationDelivered, DepartmentNotificationAcknowledged | Retained history |
+
+Persistent messages require publisher confirms. A producer retains confirmed events in its outbox. Consumers use quorum queues, prefetch 1 and manual acknowledgement after their inbox and business effects commit. Retries use durable queues at 1, 4, 16, 64 and 256 seconds, then a dead-letter queue. Allocation requests, card revocations and result corrections use urgent quorum priority.
+
+Board users can inspect event metadata at `GET /api/{service}/events` and replay a retained event with `POST /api/{service}/events/replay/{id}`. Replay preserves the original envelope and event identity. Already committed inbox entries skip duplicate business effects. A failed producer progress update can republish a confirmed event after restart.
+
+The notification worker uses stable channel identities and receipt reconciliation. A confirmed SMS failure triggers immediate fallback. A silent drop triggers fallback after three pending outcomes. WhatsApp and department delivery retry with backoff. Exhausted deliveries remain visible for a board operator to requeue without changing provider identity. The local provider simulates terminal delivery receipts. Its department endpoint verifies an HMAC over the stable operation key, revision and reason. It persists and returns the same acknowledgement UUID after a successful dispatch.
