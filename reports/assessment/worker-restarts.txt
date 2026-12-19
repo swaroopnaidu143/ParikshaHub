@@ -1,0 +1,2 @@
+/parikshahub-official-admit-card-worker-1 restart-count=3
+/parikshahub-official-scoring-worker-1 restart-count=0

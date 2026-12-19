@@ -1,0 +1,15 @@
+BEGIN
+DO
+ROLLBACK
+                                         evidence
+-------------------------------------------------------------------------------------------
+ PASS direct database rejected capacity, duplicate seat and duplicate candidate violations
+(1 row)
+
+BEGIN
+DO
+ROLLBACK
+                               evidence
+-----------------------------------------------------------------------
+ PASS direct database rejected duplicate sheet scoring for one version
+(1 row)

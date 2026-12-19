@@ -1,0 +1,8 @@
+PASS scenario 17 {
+  legacySchema: 1,
+  newSchema: 2,
+  legacyCandidate: '2e28e93d-833c-478a-a3a1-ddf4068db3d9',
+  newCandidate: 'e986a7f5-3ad5-494c-a3d3-2174d811f2ea',
+  legacyEvent: '9cbbadd9-2e27-4d61-a21f-b31ee0279ef6'
+}
+[ { number: 17, status: 'PASS' } ]

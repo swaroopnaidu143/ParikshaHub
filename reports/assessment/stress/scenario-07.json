@@ -1,0 +1,88 @@
+{
+  "number": 7,
+  "status": "PASS",
+  "outcome": {
+    "interruptedAt": 299,
+    "totalBytes": 598,
+    "sheetIds": [
+      "f490c0d7-75ef-4105-bd6e-feb77f3de540",
+      "70f02d98-6643-4dbd-bfc1-9f3c0e329de8"
+    ],
+    "repeatedBatches": 2,
+    "seed": 20261220,
+    "actions": [
+      1,
+      0,
+      2,
+      0,
+      2,
+      3,
+      0,
+      1,
+      3,
+      2,
+      1,
+      3,
+      0,
+      0,
+      0,
+      2
+    ]
+  },
+  "invariants": {
+    "application": {
+      "checks": {
+        "I1_examCharges": true
+      },
+      "confirmed": 1,
+      "ledger": 1
+    },
+    "allocation": {
+      "checks": {
+        "I2": true,
+        "I3": true,
+        "I8_admitCards": true
+      },
+      "active": 32,
+      "eligible": 41,
+      "waitlisted": 9
+    },
+    "examination": {
+      "checks": {
+        "I1_refunds": true,
+        "I4": true,
+        "I5": true
+      },
+      "scores": 72,
+      "refunds": 1,
+      "sheets": 17
+    },
+    "results": {
+      "checks": {
+        "I6": true,
+        "I7": true,
+        "I8_selection": true
+      },
+      "published": 6,
+      "activeSelections": 6
+    },
+    "notifications": {
+      "checks": {
+        "I9": true
+      },
+      "candidateNotifications": 52,
+      "delivered": 52,
+      "inProgress": 0,
+      "failed": 0
+    },
+    "privacy": {
+      "checks": {
+        "I10": true
+      },
+      "resources": 3
+    }
+  },
+  "durationMs": 16476,
+  "fixture": "c9dce83a",
+  "verifiedAt": "2026-12-19T07:37:48.568Z"
+}

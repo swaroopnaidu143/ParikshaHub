@@ -1,0 +1,17 @@
+{
+  "startedAt": "2026-12-19T07:30:57.703Z",
+  "endpoint": "/api/results/me",
+  "requests": 2000,
+  "concurrency": 40,
+  "statuses": {
+    "200": 2000
+  },
+  "durationMs": 37000.64,
+  "requestsPerSecond": 54.05,
+  "latencyMs": {
+    "p50": 669.3,
+    "p95": 1377.09,
+    "p99": 1785.24,
+    "max": 2617.49
+  }
+}

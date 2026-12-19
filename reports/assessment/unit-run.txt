@@ -1,0 +1,8 @@
+
+ RUN  v4.1.12 C:/Users/local-user/ParikshaHub
+
+
+ Test Files  5 passed (5)
+      Tests  13 passed (13)
+   Start at  12:56:07
+   Duration  3.23s (transform 1.55s, setup 0ms, import 4.98s, tests 2.03s, environment 3ms)

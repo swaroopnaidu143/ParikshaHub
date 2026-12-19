@@ -1,0 +1,46 @@
+Live PostgreSQL result lookup plan:
+                                                               QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop Left Join  (cost=0.54..32.17 rows=1 width=846) (actual time=1.881..1.888 rows=1 loops=1)
+   Buffers: shared hit=18
+   ->  Nested Loop  (cost=0.27..22.64 rows=1 width=458) (actual time=1.669..1.674 rows=1 loops=1)
+         Join Filter: (r.id = (h.data ->> 'revision'::text))
+         Rows Removed by Join Filter: 5
+         Buffers: shared hit=15
+         ->  Index Scan using "Record_pkey" on "Record" h  (cost=0.27..8.29 rows=1 width=423) (actual time=0.990..0.993 rows=1 loops=1)
+               Index Cond: ((namespace = 'head'::text) AND (id = 'published'::text))
+               Buffers: shared hit=3
+         ->  Seq Scan on "Record" r  (cost=0.00..14.34 rows=1 width=458) (actual time=0.464..0.632 rows=6 loops=1)
+               Filter: ((data ? 'publishedAt'::text) AND (namespace = 'release'::text))
+               Rows Removed by Filter: 144
+               Buffers: shared hit=12
+   ->  Index Scan using "Record_pkey" on "Record" e  (cost=0.27..8.29 rows=1 width=434) (actual time=0.151..0.151 rows=1 loops=1)
+         Index Cond: ((namespace = ('result:'::text || r.id)) AND (id = 'bfda510a-6ce8-42db-a4a8-8105f0692937'::text))
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=230
+ Planning Time: 55.297 ms
+ Execution Time: 4.698 ms
+(20 rows)
+
+Application configuration:
+import { PrismaPg } from '@prisma/adapter-pg';
+const adapter = new PrismaPg({ connectionString: config.DATABASE_URL, max: 12, connectionTimeoutMillis: 5_000 });
+        const attempts = await redis.multi().incr(key).expire(key, 65).exec();
+        const auth = await fetch(new URL('/session', config.APP_URL), { headers, signal: AbortSignal.timeout(4_000) });
+Isolated container resource snapshot:
+parikshahub-official-admit-card-worker-1 6.03% 143.1MiB / 7.577GiB
+parikshahub-official-allocation-1 6.59% 139.9MiB / 7.577GiB
+parikshahub-official-allocation-worker-1 6.66% 89.8MiB / 7.577GiB
+parikshahub-official-application-1 33.84% 190.5MiB / 7.577GiB
+parikshahub-official-examination-1 3.01% 143.2MiB / 7.577GiB
+parikshahub-official-gateway-1 17.94% 74.07MiB / 7.577GiB
+parikshahub-official-minio-1 0.08% 85.71MiB / 7.577GiB
+parikshahub-official-notification-worker-1 5.50% 111.4MiB / 7.577GiB
+parikshahub-official-notifications-1 2.61% 90.05MiB / 7.577GiB
+parikshahub-official-postgres-1 20.46% 101.5MiB / 7.577GiB
+parikshahub-official-rabbitmq-1 3.37% 95.59MiB / 7.577GiB
+parikshahub-official-redis-1 0.77% 9.785MiB / 7.577GiB
+parikshahub-official-results-1 33.76% 164.2MiB / 7.577GiB
+parikshahub-official-scoring-worker-1 3.08% 133.9MiB / 7.577GiB
+parikshahub-official-simulator-1 0.00% 131.2MiB / 7.577GiB

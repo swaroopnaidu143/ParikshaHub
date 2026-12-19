@@ -14,3 +14,15 @@
 | Browser and load | Eight Vitest checks and three Playwright workflows passed. The walkthrough was captured locally. A 2,000-request authenticated result test returned 2,000 successful responses at 47.64 requests/s with a 1,437.51 ms p95. |
 
 The verified implementation is committed as `8b0f204`. The primary demo stack runs on port 8097. See the [verification evidence](../reports/verification/README.md), [load results](../reports/load-tests/README.md), and [traceability matrix](TRACEABILITY.md). The official run is tracked in the [current scenario matrix](TRACEABILITY.md).
+
+## Official scenario verification and closeout
+
+The final prompt supplied the authoritative scenario definitions. The isolated full run recorded **18/18 PASS**. A separate clone at commit `3492e313343d2d6a4870254c7b590061e5ecdea7` completed the Docker-only runner for all 18 scenarios. The clean-clone proof, per-scenario JSON, final container snapshot and command are in [assessment/clean-clone](../reports/assessment/clean-clone/acceptance.md). Scenarios 4 and 11 were rerun after adding persisted-checkpoint recovery timing; both passed, with observed local recovery durations of 29.530 s and 16.761 s respectively.
+
+The latest live audit reports **10/10 invariants PASS**. Framework verification comprises 13 Vitest checks and 3 Playwright workflows. The fresh clone also passed lint, both TypeScript projects, Vitest and production build. A container-only Vitest attempt initially failed because the production gateway is read-only and Vite writes a temporary config bundle; running that verification process as container root passed without changing the runtime image or host project.
+
+A one-time timing rerun against an already-mutated database correctly hit the publication barrier for an older synthetic candidate with incomplete attendance. The scoring recovery metric was then measured on a freshly migrated isolated database. Fresh named volumes are required for independent reruns. The original demo at port 8097 was not stopped or modified; the isolated final verification site is at port 8108.
+
+Measured result reads: 2,000/2,000 HTTP 200 at 54.05 requests/s (p95 1,377.09 ms) on the repeat run; 500/500 HTTP 200 at 28.12 requests/s while Examination and Scoring were stopped. See [the final report](FINAL_REPORT.md) and [traceability](TRACEABILITY.md).
+
+The final security-pattern scan found no likely key/token formats. package-lock.json, the Prisma schema and migration are present. Source history is preserved; all changes are local and have not been pushed.

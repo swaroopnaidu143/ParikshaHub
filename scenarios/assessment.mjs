@@ -201,12 +201,22 @@ const scenarios = {
   },
   async 4() {
     const roster = await cohort();
+    const generationStarted = performance.now();
     const {batch} = await send('allocation/cards/batches',board,{ credentials: roster.map(row => row.credential), crashAfter: 4 },202);
-    const job = await wait(() => get('allocation/cards/batches/' + batch), job => job.status === 'complete', 'card restart');
+    let recoveryObserved;
+    const job = await wait(async () => {
+      const current = await get('allocation/cards/batches/' + batch);
+      if (current.crashedBy && recoveryObserved === undefined) recoveryObserved = performance.now();
+      return current;
+    }, job => job.status === 'complete', 'card restart');
     assert(job.crashedBy && job.worker !== job.crashedBy);
     assert.equal(job.cursor,8); assert.equal(new Set(job.written).size,8);
+    const generationMs = Math.round(performance.now() - generationStarted);
+    assert(recoveryObserved !== undefined, 'Persisted worker crash checkpoint was observed');
+    const recoveryMs = Math.round(performance.now() - recoveryObserved);
+    const downloadStarted = performance.now();
     for (const candidate of ctx.people) assert.equal(Buffer.from(await get('allocation/cards/me/pdf',candidate)).subarray(0,5).toString(),'%PDF-');
-    return { batch, stoppedAt: job.crashAfter, killedWorker:job.crashedBy, restartedWorker:job.worker, downloaded:8 };
+    return { batch, stoppedAt: job.crashAfter, killedWorker:job.crashedBy, restartedWorker:job.worker, downloaded:8, generationMs, recoveryMs, serialDownloadMs:Math.round(performance.now()-downloadStarted) };
   },
   async 7() {
     await cohort();
@@ -214,9 +224,12 @@ const scenarios = {
     const payload = Buffer.from(JSON.stringify([sheetInput(0),sheetInput(1)]));
     const digest = createHash('sha256').update(payload).digest('hex');
     const manifests = [];
+    const checksBefore = await get('examination/audit');
+    const batchIds = [];
     const split = Math.floor(payload.length/2);
     for (let copy=0; copy<3; copy++) {
       const batch = randomUUID();
+      batchIds.push(batch);
       await send('examination/scans/batches/' + batch,scanner,{digest,length:payload.length},201);
       await send('examination/scans/batches/' + batch + '/chunk',scanner,{offset:0,bytes:payload.subarray(0,split).toString('base64')},200,'PUT');
       if (!copy) {
@@ -232,7 +245,32 @@ const scenarios = {
     }
     assert.deepEqual(manifests[0],manifests[1]); assert.deepEqual(manifests[1],manifests[2]);
     manifests[0].forEach((sheet,index) => ctx.sheet.set(index,sheet));
-    return { interruptedAt:split,totalBytes:payload.length,sheetIds:manifests[0].map(row => row.id), repeatedBatches:2 };
+    const seed = 20261220;
+    let state = seed;
+    const actions = [];
+    for (let i = 0; i < 16; i++) {
+      state = (Math.imul(state,1664525) + 1013904223) >>> 0;
+      const batch = batchIds[(state >>> 16) % batchIds.length];
+      const action = (state >>> 8) % 4;
+      actions.push(action);
+      if (action === 0) {
+        const replay = await send('examination/scans/batches/' + batch + '/chunk',scanner,{offset:0,bytes:payload.subarray(0,split).toString('base64')},200,'PUT');
+        assert.equal(replay.offset,payload.length);
+      } else if (action === 1) {
+        const manifest = await send('examination/scans/batches/' + batch,scanner,{digest,length:payload.length},201);
+        assert.deepEqual(manifest,{offset:payload.length,complete:true});
+      } else if (action === 2) {
+        const repeat = await send('examination/scans/batches/' + batch + '/complete',scanner);
+        assert.deepEqual(repeat.sheets,manifests[0]);
+      } else {
+        const altered = Buffer.from(payload.subarray(0,split));
+        altered[0] ^= 1;
+        await send('examination/scans/batches/' + batch + '/chunk',scanner,{offset:0,bytes:altered.toString('base64')},409,'PUT');
+      }
+    }
+    const checksAfter = await get('examination/audit');
+    assert.equal(checksAfter.sheets,checksBefore.sheets + 2);
+    return { interruptedAt:split,totalBytes:payload.length,sheetIds:manifests[0].map(row => row.id), repeatedBatches:2, seed, actions };
   },
   async 10() {
     await ensureScans(); await key(false);
@@ -301,13 +339,21 @@ const scenarios = {
   },
   async 11() {
     await ensureScans(); await key(true);
-    const job = await score({ crashAfter:4 });
+    const {id: jobId} = await send('examination/scoring-jobs',board,{ crashAfter:4 },202);
+    let recoveryObserved;
+    const job = await wait(async () => {
+      const current = await get('examination/scoring-jobs/' + jobId);
+      if (current.crashedBy && recoveryObserved === undefined) recoveryObserved = performance.now();
+      return current;
+    }, current => ['complete','stale'].includes(current.status), 'scoring worker restart');
     assert(job.crashedBy && job.worker !== job.crashedBy);
     assert.equal(job.cursor,8); assert.equal(job.run.marks.length,8);
     assert.equal(new Set(job.run.marks.map(mark => mark.sheetId)).size,8);
+    assert(recoveryObserved !== undefined, 'Persisted worker crash checkpoint was observed');
+    const recoveryMs = Math.round(performance.now() - recoveryObserved);
     const repeat = await score();
     assert.equal(repeat.runId,job.runId);
-    return { killedWorker:job.crashedBy, restartedWorker:job.worker, checkpoint:4, runId:job.runId, marks:8 };
+    return { killedWorker:job.crashedBy, restartedWorker:job.worker, checkpoint:4, runId:job.runId, marks:8, recoveryMs };
   },
   async 12() {
     await ensureScans(); await key(false);
@@ -470,10 +516,11 @@ const scenarios = {
     assert(before.cursor < before.total);
     const started = performance.now();
     const downloads = await Promise.all(Array.from({length:24},(_,i) => get('allocation/cards/me/pdf',ctx.people[i%8])));
+    const downloadMs = Math.round(performance.now() - started);
     const after = await wait(() => get('allocation/cards/batches/' + batch), job => job.status === 'complete','card availability');
     assert(downloads.every(pdf => Buffer.from(pdf).subarray(0,5).toString() === '%PDF-'));
     assert.equal(after.written.length,8);
-    return { concurrentDownloads:24, elapsedMs:Math.round(performance.now()-started),initialCursor:before.cursor,completed:8 };
+    return { concurrentDownloads:24, downloadMs, totalMs:Math.round(performance.now()-started),initialCursor:before.cursor,completed:8 };
   },
   async 8() {
     await ensureScans(); await key(false);

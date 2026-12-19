@@ -1,0 +1,2 @@
+PASS: no private-key, AWS access-key, GitHub token or common API-key patterns found in scanned project files.
+PASS: package lock, Prisma schema and initial migration are present.

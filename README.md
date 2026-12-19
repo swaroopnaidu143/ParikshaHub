@@ -72,3 +72,5 @@ The number-specific commands and the aggregate runner save JSON evidence under `
 - [Traceability](docs/TRACEABILITY.md)
 - [Progress](docs/PROGRESS.md)
 - [Verification reports and walkthrough](reports/verification/README.md)
+
+Assessment results and limitations are in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md), with scenario-by-scenario evidence in [docs/TRACEABILITY.md](docs/TRACEABILITY.md). The verified local walkthrough recording is [reports/assessment/walkthrough.webm](reports/assessment/walkthrough.webm).

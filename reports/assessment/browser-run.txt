@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+(node:9688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests\e2e\assessment-walkthrough.spec.ts:4:1 › records the candidate, live card-worker recovery and invariant evidence (45.2s)
+  ✓  2 tests\e2e\portal.spec.ts:4:1 › candidate creates an account and submits an accommodated application (2.7s)
+  ✓  3 tests\e2e\portal.spec.ts:20:1 › board user inspects the demo examination slots (2.9s)
+
+  3 passed (1.0m)

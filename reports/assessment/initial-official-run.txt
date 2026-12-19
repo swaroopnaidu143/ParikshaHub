@@ -1,0 +1,142 @@
+PASS scenario 1 {
+  providerCharges: 1,
+  successCallbacks: 2,
+  virtualDelayMs: 3601875,
+  concurrency: 8
+}
+PASS scenario 2 {
+  counts: { 'A-0a46a010': 4, 'C-0a46a010': 4 },
+  accommodationWaitlist: true,
+  capacityWaitlist: true,
+  sameCredentials: true
+}
+PASS scenario 4 {
+  batch: '02fccbe7-f950-4201-80f2-9613a75763de',
+  stoppedAt: 4,
+  killedWorker: '15d08106-d543-4cd6-aba4-2c720625f5a3',
+  restartedWorker: '16bd49bb-0e30-4ec0-b8f5-a6b5d758f048',
+  downloaded: 8
+}
+PASS scenario 7 {
+  interruptedAt: 299,
+  totalBytes: 598,
+  sheetIds: [
+    'c84a7be3-9844-4dfd-8bd9-4c856c5801ef',
+    'e3344010-f6fa-4745-842e-1df3eb25244c'
+  ],
+  repeatedBatches: 2
+}
+PASS scenario 10 {
+  initial: '3a358524-78ee-4a0d-9dba-c02375a6202f',
+  rescored: 'ddefd02e-44aa-46e4-881d-f48a6437946c',
+  cohort: 8,
+  explanation: {
+    rankDelta: -2,
+    priorRevision: 1,
+    questionChanges: [ [Object], [Object], [Object] ],
+    rawDeltaQuarters: -15,
+    normalisedDeltaCents: -165
+  }
+}
+PASS scenario 3 {
+  affected: 4,
+  unaffected: 4,
+  revokedCredentials: 4,
+  logicalNotices: 4
+}
+PASS scenario 5 {
+  changedCredential: 'c665e42d-dd03-4391-8401-b9445d826c53',
+  bulkCursorAtRegeneration: 2,
+  bulkTotal: 8
+}
+PASS scenario 9 {
+  objection: '8acf38b4-e30a-43dd-8909-34263dfc2350',
+  providerRefunds: 1,
+  retries: 8
+}
+PASS scenario 11 {
+  killedWorker: '56804925-be5a-4eb5-aea9-8e8d436897a6',
+  restartedWorker: '162f6bf9-145c-471b-99ff-837677b9a854',
+  checkpoint: 4,
+  runId: '8a600c60-c98d-481c-86bc-8914dcdb451b',
+  marks: 8
+}
+ Container parikshahub-official-scoring-worker-1 Stopping
+ Container parikshahub-official-scoring-worker-1 Stopped
+ Container parikshahub-official-examination-1 Stopping
+ Container parikshahub-official-examination-1 Stopped
+ Container parikshahub-official-rabbitmq-1 Waiting
+ Container parikshahub-official-redis-1 Waiting
+ Container parikshahub-official-postgres-1 Waiting
+ Container parikshahub-official-postgres-1 Healthy
+ Container parikshahub-official-redis-1 Healthy
+ Container parikshahub-official-rabbitmq-1 Healthy
+ Container parikshahub-official-examination-1 Starting
+ Container parikshahub-official-examination-1 Started
+ Container parikshahub-official-examination-1 Waiting
+ Container parikshahub-official-examination-1 Healthy
+ Container parikshahub-official-scoring-worker-1 Starting
+ Container parikshahub-official-scoring-worker-1 Started
+PASS scenario 12 {
+  publication: '2026-12-19T07:29:43.663Z',
+  scoringOutageActuallyVerified: true
+}
+PASS scenario 13 {
+  limitPerSecond: 100,
+  accepted: 100,
+  silentDrops: 2,
+  quotaDeferrals: 5,
+  successfulCandidates: 8
+}
+PASS scenario 16 {
+  quarantined: '1347e57b-a1c7-4fe9-9a34-2fd02c40c4c9',
+  subsequentValid: '84b12707-5b09-4cfe-a543-a2506515f12a',
+  alerts: 1
+}
+PASS scenario 14 { previousRevision: 5, correctedRevision: 6, rankChanges: 6 }
+PASS scenario 15 {
+  ignoredRevision: 3,
+  acceptedAbsence: 4,
+  excludedFromPreview: 1,
+  recoveredRevision: 5
+}
+FAIL scenario 17 AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(!both.legacy.some(row => row.data.candidateId === id(ctx.people[1])))
+
+    at 17 (file:///C:/Users/local-user/ParikshaHub/scenarios/assessment.mjs:436:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///C:/Users/local-user/ParikshaHub/scenarios/assessment.mjs:511:21
+PASS scenario 18 {
+  revision: 6,
+  deleted: 8,
+  rebuilt: 8,
+  sha256: 'f9803f351510e64c7d505cd67bbfa0a3d66c071ee60eb0c2a2e6cccc8edf7713'
+}
+PASS scenario 6 {
+  concurrentDownloads: 24,
+  elapsedMs: 5606,
+  initialCursor: 0,
+  completed: 8
+}
+PASS scenario 8 { previewScores: 7, blockedWhileUnreadable: true, finalScores: 8 }
+[
+  { number: 1, status: 'PASS' },
+  { number: 2, status: 'PASS' },
+  { number: 4, status: 'PASS' },
+  { number: 7, status: 'PASS' },
+  { number: 10, status: 'PASS' },
+  { number: 3, status: 'PASS' },
+  { number: 5, status: 'PASS' },
+  { number: 9, status: 'PASS' },
+  { number: 11, status: 'PASS' },
+  { number: 12, status: 'PASS' },
+  { number: 13, status: 'PASS' },
+  { number: 16, status: 'PASS' },
+  { number: 14, status: 'PASS' },
+  { number: 15, status: 'PASS' },
+  { number: 17, status: 'FAIL' },
+  { number: 18, status: 'PASS' },
+  { number: 6, status: 'PASS' },
+  { number: 8, status: 'PASS' }
+]

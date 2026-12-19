@@ -1,0 +1,65 @@
+{
+  "number": 16,
+  "status": "PASS",
+  "outcome": {
+    "quarantined": "4bbbb435-f989-438e-9336-dcd817c49f62",
+    "subsequentValid": "b49a4229-33b0-4145-94e5-6f1aa30ad50c",
+    "alerts": 1
+  },
+  "invariants": {
+    "application": {
+      "checks": {
+        "I1_examCharges": true
+      },
+      "confirmed": 1,
+      "ledger": 1
+    },
+    "allocation": {
+      "checks": {
+        "I2": true,
+        "I3": true,
+        "I8_admitCards": true
+      },
+      "active": 8,
+      "eligible": 11,
+      "waitlisted": 3
+    },
+    "examination": {
+      "checks": {
+        "I1_refunds": true,
+        "I4": true,
+        "I5": true
+      },
+      "scores": 40,
+      "refunds": 1,
+      "sheets": 14
+    },
+    "results": {
+      "checks": {
+        "I6": true,
+        "I7": true,
+        "I8_selection": true
+      },
+      "published": 4,
+      "activeSelections": 6
+    },
+    "notifications": {
+      "checks": {
+        "I9": true
+      },
+      "candidateNotifications": 36,
+      "delivered": 36,
+      "inProgress": 0,
+      "failed": 0
+    },
+    "privacy": {
+      "checks": {
+        "I10": true
+      },
+      "resources": 3
+    }
+  },
+  "durationMs": 2922,
+  "fixture": "1032f884",
+  "verifiedAt": "2026-12-19T07:43:12.015Z"
+}
