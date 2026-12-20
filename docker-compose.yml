@@ -66,9 +66,10 @@ services:
     volumes:
       - rabbitmq:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD-SHELL", "su-exec rabbitmq rabbitmq-diagnostics -q check_port_listener 5672"]
+      # Probing AMQP's listener avoids starting an Erlang VM for every check.
+      test: ["CMD", "nc", "-z", "-w", "2", "127.0.0.1", "5672"]
       interval: 5s
-      timeout: 8s
+      timeout: 3s
       retries: 24
 
   redis:

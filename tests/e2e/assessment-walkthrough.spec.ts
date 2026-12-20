@@ -5,7 +5,7 @@ test('records the candidate, live card-worker recovery and invariant evidence', 
   const fixturePath = process.env.ASSESSMENT_WALKTHROUGH;
   test.skip(!fixturePath, 'Supply the fixture produced by the isolated official scenario runner');
   if (!fixturePath) return;
-  test.setTimeout(120_000);
+  test.setTimeout(150_000);
   const fixture = JSON.parse(readFileSync(fixturePath,'utf8')) as { email:string; candidateId:string; sheetId:string };
   const password = 'ParikshaDemo2026!';
   const credentials = await request.post('/api/application/login',{data:{email:'board@demo.pariksha.test',password}});
@@ -13,7 +13,7 @@ test('records the candidate, live card-worker recovery and invariant evidence', 
   const headers = { authorization:'Bearer ' + (await credentials.json()).token };
   const get = async (path:string) => {
     const result = await request.get('/api/' + path,{headers});
-    expect(result.ok()).toBe(true);
+    expect(result.ok(), path + ' returned HTTP ' + result.status()).toBe(true);
     return result.json();
   };
   const slide = async (title:string, detail:string) => {
@@ -41,7 +41,7 @@ test('records the candidate, live card-worker recovery and invariant evidence', 
     if (status.ok()) active.push(card.credential);
   }
   expect(active.length).toBeGreaterThanOrEqual(4);
-  const response = await request.post('/api/allocation/cards/batches',{headers,data:{ credentials:active, crashAfter:2, paceMs:200 }});
+  const response = await request.post('/api/allocation/cards/batches',{headers,data:{ credentials:active, crashAfter:2 }});
   expect(response.status()).toBe(202);
   const { batch } = await response.json();
   await slide('Scenario 4 · persisted card batch','Batch '+batch+'\nThe card worker will receive SIGKILL after its second committed checkpoint.');
@@ -52,12 +52,16 @@ test('records the candidate, live card-worker recovery and invariant evidence', 
       '\nKilled instance: ' + (recovered.crashedBy ?? 'waiting for checkpoint') +
       '\nCurrent instance: ' + (recovered.worker ?? 'queued'));
     return recovered.status;
-  },{ timeout:45000, intervals:[400,800,1200] }).toBe('complete');
+  },{ timeout:75_000, intervals:[400,800,1200] }).toBe('complete');
+  expect(recovered!.crashedBy).toMatch(/^[0-9a-f-]{36}$/i);
   expect(recovered!.worker).not.toEqual(recovered!.crashedBy);
   expect(new Set(recovered!.written).size).toBe(active.length);
   await page.waitForTimeout(4500);
 
-  const checks = await Promise.all(['application','allocation','examination','results','notifications'].map(name => get(name+'/audit')));
+  const checks = [];
+  for (const name of ['application','allocation','examination','results','notifications']) {
+    checks.push(await get(name + '/audit'));
+  }
   const ownerLogin = await request.post('/api/application/login',{data:{email:fixture.email,password}});
   const otherLogin = await request.post('/api/application/login',{data:{email:'candidate@demo.pariksha.test',password}});
   expect(ownerLogin.ok()).toBe(true);
@@ -70,6 +74,10 @@ test('records the candidate, live card-worker recovery and invariant evidence', 
   }
   const evidence = Object.assign({}, ...checks.map(check => check.checks),{I10:true});
   expect(Object.values(evidence).every(Boolean)).toBe(true);
+  console.log(JSON.stringify({
+    batch, killedWorker: recovered!.crashedBy, replacementWorker: recovered!.worker,
+    cardsCompleted: recovered!.cursor, invariants: evidence,
+  }));
   await slide('Live invariant checks',Object.entries(evidence).map(([name,value]) => name + '  '+ (value ? 'PASS' : 'FAIL')).join('\n'));
   await page.waitForTimeout(7000);
 });

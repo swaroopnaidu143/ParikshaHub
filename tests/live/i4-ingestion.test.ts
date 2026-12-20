@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { call, login } from '../../scripts/client.mjs';
 import { uploadBatch } from '../../simulators/scanning-hub.mjs';
@@ -84,5 +85,7 @@ it('preserves canonical accepted sheets and one score per scoring version throug
   expect(final).toMatchObject({ sheets: initial.sheets, scores: scoresAfterBaseline, checks: { I4: true } });
   const evidence = { status: 'PASS', seed, runs: sequences, generatedActions, candidates: fixture.sheets.map(sheet => sheet.candidateId),
     canonicalSheetIds: fixture.canonicalSheetIds, scoringRunId: baselineScore.runId, sheets: final.sheets, scoreRows: final.scores };
-  await (await import('node:fs/promises')).writeFile('reports/assessment/i4-property.json', JSON.stringify(evidence, null, 2) + '\n');
+  const directory = resolve(process.env.EVIDENCE_DIR ?? 'reports/assessment');
+  await mkdir(directory, { recursive: true });
+  await writeFile(resolve(directory, 'i4-property.json'), JSON.stringify(evidence, null, 2) + '\n');
 }, 240_000);

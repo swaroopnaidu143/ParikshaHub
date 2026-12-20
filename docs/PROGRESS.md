@@ -1,5 +1,28 @@
 # Progress
 
+## December 20, 2026 closeout
+
+Resumed `parikshahub-stable` at port 8113 with Compose `start` on the existing containers. Four dependencies had exited. After PostgreSQL and RabbitMQ recovered, the portal and `/readyz` returned HTTP 200. All 15 containers ran, 14 with healthy Docker checks plus the MinIO HTTP readiness probe. Docker Desktop and Linux Engine responded. The saved checkpoint was `d1bf2a9`.
+
+The 18 scenario reports, ten invariant results, scanner fault evidence, correlation trace and load measurements were preserved. Routine Vitest passed 13/13, lint and type checking passed, and the stable production build evidence was retained.
+
+The live I4 URL is now set through an API-specific environment variable. A run reached the assertions but hit HTTP 500 during PostgreSQL recovery. A retry passed the same seed `20261220` with all eight generated sequences, unchanged canonical sheet identity, 15 sheets and 72 score rows.
+
+Later browser rehearsals observed transient HTTP 503s. Docker reported that RabbitMQ had exited with code 137 and `OOMKilled=true`. The existing broker container was started in place. Live worker recovery had already completed an eight-card batch and the plain invariant checker passed after recovery.
+
+After broker recovery, both fixture-backed Playwright workflows passed. Together with the earlier portal workflows, the closeout passed all four browser workflows. The final Scenario 4 rehearsal observed a real worker replacement, eight durable output rows and all ten invariant checks.
+
+```powershell
+$env:PARIKSHA_API_URL = 'http://localhost:8113'
+$env:I4_FIXTURE = 'reports/assessment/final-verified-2026-12-20/scanning-hub-fixture.json'
+$env:I4_SEED = '20261220'
+$env:EVIDENCE_DIR = 'reports/assessment/final-verified-2026-12-20'
+npm.cmd run test:live:i4
+```
+
+See [final report](FINAL_REPORT.md), [compliance audit](COMPLIANCE_AUDIT.md) and [demo script](DEMO_SCRIPT.md). The earlier entries below describe prior checkpoints and outages.
+
+
 ## December 19, 2026
 
 | Milestone | Verification |

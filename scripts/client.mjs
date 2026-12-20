@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { env } from 'node:process';
 import { setTimeout as wait } from 'node:timers/promises';
-export const base = process.env.BASE_URL ?? 'http://localhost:8097';
+// Vitest can set BASE_URL to Vite's asset base. Give the live API its own override.
+const configuredBase = env.PARIKSHA_API_URL ?? env.BASE_URL;
+export const base = configuredBase?.trim().replace(/\/+$/, '') || 'http://localhost:8097';
 const password = 'ParikshaDemo2026!';
 
 export async function call(path, { baseUrl = base, token, method = 'GET', body, status = 200, headers = {} } = {}) {

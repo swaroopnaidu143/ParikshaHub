@@ -1,0 +1,94 @@
+{
+  "status": "PASS",
+  "seed": 20261220,
+  "runs": 8,
+  "generatedActions": [
+    [
+      "duplicate-batch@19",
+      "repeat-score@128",
+      "same-manifest@247",
+      "repeat-chunk@295",
+      "duplicate-event@170",
+      "duplicate-event@297",
+      "same-manifest@299",
+      "same-manifest@1",
+      "repeat-score@2"
+    ],
+    [
+      "same-manifest@63",
+      "repeat-complete@70",
+      "repeat-complete@24",
+      "duplicate-batch@108",
+      "same-manifest@123",
+      "same-manifest@172",
+      "duplicate-event@289",
+      "repeat-chunk@187"
+    ],
+    [
+      "repeat-score@20",
+      "repeat-score@300",
+      "duplicate-batch@276",
+      "repeat-score@75",
+      "duplicate-batch@275"
+    ],
+    [
+      "duplicate-event@253",
+      "repeat-score@237",
+      "repeat-complete@7",
+      "same-manifest@108",
+      "repeat-chunk@249",
+      "repeat-chunk@63"
+    ],
+    [
+      "duplicate-event@195",
+      "duplicate-event@114",
+      "same-manifest@195",
+      "duplicate-event@207",
+      "repeat-complete@80",
+      "duplicate-batch@272",
+      "repeat-complete@10",
+      "repeat-chunk@185",
+      "same-manifest@120"
+    ],
+    [
+      "duplicate-event@5",
+      "duplicate-event@79",
+      "repeat-score@2",
+      "repeat-chunk@151",
+      "repeat-complete@8",
+      "duplicate-batch@296",
+      "repeat-chunk@239",
+      "repeat-score@297",
+      "duplicate-event@0",
+      "repeat-chunk@0"
+    ],
+    [
+      "repeat-chunk@4",
+      "repeat-complete@2",
+      "same-manifest@28",
+      "duplicate-event@111",
+      "same-manifest@14",
+      "repeat-score@294",
+      "repeat-complete@115"
+    ],
+    [
+      "repeat-score@8",
+      "duplicate-event@198",
+      "repeat-complete@298",
+      "repeat-complete@6",
+      "duplicate-batch@8",
+      "repeat-score@44",
+      "duplicate-event@261",
+      "repeat-complete@297"
+    ]
+  ],
+  "candidates": [
+    "fd222b23-591b-4314-9000-b96785bf52fc"
+  ],
+  "canonicalSheetIds": [
+    "60fd19f4-9511-40cd-a77f-62a4f7d4c86f"
+  ],
+  "scoringRunId": "a222dd4e-47c6-4946-b7c7-56affbc18474",
+  "sheets": 15,
+  "scoreRows": 72
+}

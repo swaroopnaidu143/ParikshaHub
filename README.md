@@ -7,22 +7,21 @@ A local government recruitment examination platform for the fictional Saptagiri 
 Run this command from the repository root with Docker Engine and Docker Compose.
 
 ```sh
-docker compose up --build
-```
-
-When Docker Engine is responsive, stop only redundant ParikshaHub verification projects before running one stack. Compose `stop` preserves named volumes and evidence:
-
-```powershell
-docker compose -p parikshahub-final -f docker-compose.yml -f docker-compose.assessment.yml stop
-docker compose -p parikshahub-outstanding -f docker-compose.yml -f docker-compose.assessment.yml stop
 docker compose up -d --build --wait
 ```
 
-The two stop commands were attempted during the current runtime incident but did not return because Docker's API was timing out. They have not been reported as successful.
+Resume the saved assessment project on the original machine with its existing containers and volumes:
 
-After Compose reports all services healthy, open [the local portal](http://localhost:8097). Compose applies migrations and seeds three examination slots and seven roles. Inspect [gateway readiness](http://localhost:8097/readyz) and run `docker compose ps` to check the stack. Set `WEB_PORT` if necessary.
+```powershell
+docker compose -p parikshahub-stable ps --all
+curl.exe -fsS http://localhost:8113/readyz
+# If the saved containers are stopped:
+docker compose -p parikshahub-stable start --wait --wait-timeout 300
+```
 
-**Current local-runtime status (December 20, 2026):** Docker Desktop's Linux VM recorded a global OOM kill and subsequent containerd/Docker API timeouts. PostgreSQL logged an unclean shutdown and automatic recovery. At the latest check, the Docker Engine would answer `docker info` but hung on container-list and stop requests; no application URL is currently verified as responding. This is a host/runtime incident, not a passing deployment. See the [recovery diagnosis](reports/assessment/recovery-diagnosis.md) and [verification limits](docs/FINAL_REPORT.md). Do not start additional Compose projects until Docker Engine listing works again.
+A fresh clone uses [port 8097](http://localhost:8097) by default. Compose applies migrations and seeds three examination slots and seven roles. Inspect `/readyz` and `docker compose ps` after startup. The saved assessment project uses [port 8113](http://localhost:8113). See the [final report](docs/FINAL_REPORT.md) for the recorded runtime checks and [recovery diagnosis](reports/assessment/recovery-diagnosis.md) for the earlier Docker VM incident.
+
+Use `docker compose up -d --no-recreate --scale admit-card-worker=2` in a fresh-clone project to add a card worker. Wait for healthy workers with `docker compose ps admit-card-worker`. The deployment uses local Docker under the updated hiring instructions.
 
 The Compose file sets memory ceilings of 384 MiB per API/worker container, 768 MiB for PostgreSQL, 512 MiB for RabbitMQ, 192 MiB for Redis and 384 MiB for MinIO. These limits cap one full local stack at about 6 GiB. PostgreSQL readiness checks all six service databases; application/examination readiness also waits for the object bucket to be prepared.
 
@@ -84,7 +83,7 @@ $env:BASE_URL='http://localhost:8107'
 npm.cmd run scanning-hub -- --fixture reports/assessment/scanning-hub-fixture.json --chunk-bytes 512 --interrupt-at 1300 --fail-every 3 --duplicate-batches 2 --seed 20261221
 ```
 
-The simulator writes `scanning-hub-checkpoint.json` after every committed chunk. Resume that batch using its recorded UUID and the same fixture: `npm.cmd run scanning-hub -- --fixture reports/assessment/scanning-hub-fixture.json --batch-id <uuid> --interrupt-at -1`. To route a deliberately invalid image through quarantine, add `--corrupt-index 1`; use a fresh isolated database if the fixture candidate's scoring run is still needed. After a full scenario run, randomized I4 actions against the live database run with `I4_FIXTURE=reports/assessment/scanning-hub-fixture.json`, `I4_SEED=20261221`, and `npm.cmd run test:live:i4`. The all-scenario runner writes `correlation-trace.json`, including producer events, downstream inbox receipts and durable job records.
+The simulator writes `scanning-hub-checkpoint.json` after every committed chunk. Resume with `npm.cmd run scanning-hub -- --fixture reports/assessment/scanning-hub-fixture.json --batch-id <uuid> --interrupt-at -1`. Add `--corrupt-index 1` to verify quarantine in an isolated test database. For live I4, set `PARIKSHA_API_URL` to the assessment gateway, `I4_FIXTURE` to the scanner fixture generated against that same database, and `I4_SEED` to the reproducible seed. Run `npm.cmd run test:live:i4`. The all-scenario runner writes `correlation-trace.json` with producer events, downstream inbox receipts and durable jobs.
 
 ## Documentation
 
@@ -102,4 +101,4 @@ The simulator writes `scanning-hub-checkpoint.json` after every committed chunk.
 - [Progress](docs/PROGRESS.md)
 - [Verification reports and walkthrough](reports/verification/README.md)
 
-Assessment results and limitations are in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md), with scenario-by-scenario evidence in [docs/TRACEABILITY.md](docs/TRACEABILITY.md). The verified local walkthrough recording is [reports/assessment/walkthrough.webm](reports/assessment/walkthrough.webm).
+Assessment results and limitations are in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md), with scenario-by-scenario evidence in [docs/TRACEABILITY.md](docs/TRACEABILITY.md). The [local preview](reports/assessment/walkthrough.webm) is 41 seconds. Record the submission walkthrough using the [demo script](docs/DEMO_SCRIPT.md) and add its viewable Drive or Loom link here before submission.

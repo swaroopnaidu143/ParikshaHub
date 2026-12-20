@@ -73,7 +73,7 @@ npm.cmd run scanning-hub -- --fixture reports/assessment/scanning-hub-fixture.js
 The randomized I4 property test runs against the same live APIs and database, after the scenario fixture exists:
 
 ```powershell
-$env:BASE_URL='http://localhost:8107'
+$env:PARIKSHA_API_URL='http://localhost:8107'
 $env:I4_FIXTURE='reports/assessment/scanning-hub-fixture.json'
 $env:I4_SEED='20261221'
 npm.cmd run test:live:i4
