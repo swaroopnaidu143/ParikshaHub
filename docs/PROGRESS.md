@@ -61,7 +61,7 @@ The post-fix local production build, lint and typecheck passed. Against this lat
 **Resume without restarting or reseeding the working deployment:**
 
 ```powershell
-Set-Location C:\Users\local-user\ParikshaHub
+# Run from the repository root
 docker compose -p parikshahub-stable ps
 curl.exe -fsS http://localhost:8113/readyz
 ```
