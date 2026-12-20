@@ -24,7 +24,8 @@ Updated December 20, 2026. Checked the ten-page Algohire assessment PDF and the 
 | Walkthrough recording and view access | PARTIAL | The [recording script](DEMO_SCRIPT.md) uses the saved candidate, correlation trace and live card recovery. The candidate still needs to produce the narrated take and publish a viewable link. |
 | Local runtime in place of public deployment | PASS | The stable project responds on port 8113. The updated email waives deployment and permits entering `Not deployed` if the form requires a value. |
 | Final Docker health labels | PARTIAL | All 15 containers were running. Thirteen reported healthy, MinIO passed a separate readiness check, and RabbitMQ served AMQP under an outdated Docker health probe that still reported unhealthy on the saved container. |
-| Public GitHub repository and submission | NOT VERIFIED | The repository is local. Publication and submission remain pending. |
+| Public GitHub repository | PASS | The sanitized assessment history and complete delivery tree are available on public branch `main`. [GitHub repository](https://github.com/swaroopnaidu143/ParikshaHub) |
+| Assessment form | NOT VERIFIED | The candidate still needs to add the hosted walkthrough link and submit the form. |
 | Employer's independent invariant tests | NOT VERIFIED | Only local scenarios, properties and audits have been run. |
 
 The evidence supports **Strong** and covers the four named Outstanding scenarios. Outstanding is not claimed because employer-run checks are unavailable and the walkthrough and publication remain pending.

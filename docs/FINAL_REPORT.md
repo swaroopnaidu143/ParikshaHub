@@ -41,13 +41,17 @@ These are local samples. The 556 average result lookups/s and 500 notifications/
 
 ## GitHub publication
 
-Create an empty public GitHub repository. After confirming how to handle the existing author metadata and adding the verified walkthrough link to the README, commit the link and run these commands with the approved repository URL:
+The assessment is published on public branch `main`. Publication retained the commit sequence and reviewed files with no-reply author metadata and redacted workstation paths. The original local history is preserved. [GitHub repository](https://github.com/swaroopnaidu143/ParikshaHub)
+
+Use a clone of the public branch to add the walkthrough link to the README:
 
 ```powershell
-git status --short --branch
-git log -1 --oneline
-git remote add origin 'https://github.com/OWNER/REPOSITORY.git'
-git push -u origin HEAD:main
+git clone --branch main https://github.com/swaroopnaidu143/ParikshaHub.git ParikshaHub-public
+Set-Location ParikshaHub-public
+# Add the verified video link to README.md before staging.
+git add README.md
+git -c user.name=swaroopnaidu143 -c user.email=144467655+swaroopnaidu143@users.noreply.github.com commit -m "Add assessment walkthrough link"
+git push origin main
 ```
 
-If `origin` is already configured, verify it with `git remote get-url origin` and use the approved remote. Open the uploaded repository and walkthrough in a private window before submitting.
+Open the repository and walkthrough in a private window before submitting.
